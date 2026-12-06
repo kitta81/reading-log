@@ -1,9 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Box, Button, Group, Image, Paper, Rating, Stack, Text } from '@mantine/core';
 import type { Book } from '../domain/types';
 import { STATUS_COLORS, statusLabel } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
+import { shareBook } from '../lib/share';
 import { BookForm } from './BookForm';
+
+// 共有ボタンのアイコン（ネットワーク状の共有マーク）
+function ShareIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.59 13.51 6.83 3.98" />
+      <path d="m15.41 6.51-6.82 3.98" />
+    </svg>
+  );
+}
 
 interface BookListProps {
   books: Book[];
@@ -23,10 +47,24 @@ export function BookList({
   onDeleteBook,
 }: BookListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  // クリップボードへコピーしたときのフィードバック表示
+  const [copiedNotice, setCopiedNotice] = useState(false);
+  const noticeTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     onEditingChange(editingId !== null);
   }, [editingId, onEditingChange]);
+
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+
+  const handleShare = async (book: Book) => {
+    const result = await shareBook(book);
+    if (result === 'copied') {
+      setCopiedNotice(true);
+      window.clearTimeout(noticeTimer.current);
+      noticeTimer.current = window.setTimeout(() => setCopiedNotice(false), 3000);
+    }
+  };
 
   if (totalCount === 0) {
     return (
@@ -45,6 +83,11 @@ export function BookList({
 
   return (
     <Stack gap="sm">
+      {copiedNotice && (
+        <Paper withBorder p="xs" radius="md" role="status">
+          <Text size="sm">共有文をコピーしました</Text>
+        </Paper>
+      )}
       {books.map((book) =>
         editingId === book.id ? (
           <Paper key={book.id} withBorder p="sm" radius="md">
@@ -128,6 +171,15 @@ export function BookList({
                 )}
               </Stack>
               <Group gap="xs" wrap="nowrap">
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<ShareIcon />}
+                  onClick={() => void handleShare(book)}
+                  aria-label={`${book.title} を共有`}
+                >
+                  共有
+                </Button>
                 <Button
                   size="xs"
                   variant="light"

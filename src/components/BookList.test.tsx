@@ -1,0 +1,83 @@
+import { render, screen } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { BookList } from './BookList';
+import type { Book } from '../domain/types';
+
+const book: Book = {
+  id: 'book-1',
+  title: 'こころ',
+  author: '夏目漱石',
+  status: 'finished',
+  rating: 4,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+function stubShare(value: typeof navigator.share | undefined): void {
+  Object.defineProperty(window.navigator, 'share', { value, configurable: true });
+}
+
+function stubClipboard(value: { writeText: (text: string) => Promise<void> } | undefined): void {
+  Object.defineProperty(window.navigator, 'clipboard', { value, configurable: true });
+}
+
+afterEach(() => {
+  stubShare(undefined);
+  stubClipboard(undefined);
+  vi.restoreAllMocks();
+});
+
+function renderList() {
+  return render(
+    <MantineProvider>
+      <BookList
+        books={[book]}
+        totalCount={1}
+        onEditingChange={() => undefined}
+        onUpdateBook={() => undefined}
+        onDeleteBook={() => undefined}
+      />
+    </MantineProvider>,
+  );
+}
+
+describe('BookList の共有ボタン', () => {
+  it('各本に「<タイトル> を共有」ボタンが表示される', () => {
+    renderList();
+    expect(screen.getByRole('button', { name: 'こころ を共有' })).toBeVisible();
+  });
+
+  it('navigator.share がある環境ではクリックで共有シートが開く', async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    renderList();
+
+    await user.click(screen.getByRole('button', { name: 'こころ を共有' }));
+
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('共有文をコピーしました')).not.toBeInTheDocument();
+  });
+
+  it('navigator.share が無い環境ではコピーされ、フィードバックが表示される', async () => {
+    const user = userEvent.setup();
+    stubShare(undefined);
+    stubClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    renderList();
+
+    await user.click(screen.getByRole('button', { name: 'こころ を共有' }));
+
+    expect(await screen.findByText('共有文をコピーしました')).toBeVisible();
+  });
+
+  it('共有シートをキャンセルした場合はフィードバックもエラーも表示されない', async () => {
+    const user = userEvent.setup();
+    stubShare(vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError')));
+    renderList();
+
+    await user.click(screen.getByRole('button', { name: 'こころ を共有' }));
+
+    expect(screen.queryByText('共有文をコピーしました')).not.toBeInTheDocument();
+  });
+});
