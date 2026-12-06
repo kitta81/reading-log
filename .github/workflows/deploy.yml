@@ -5,12 +5,22 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# GitHub Pages（GitHub Actions 方式）で配信する
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -18,19 +28,19 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      # Supabase の接続情報は本番デプロイにだけ渡す（PRプレビューには渡さない。design.md §7.6）。
+      # Supabase の接続情報は本番デプロイにだけ渡す（プレビューには渡さない。design.md §7）。
       # 公開キー（anon key）は公開前提の値のため、リポジトリ変数（vars）で管理する
-      # Sentry の DSN も本番デプロイにだけ渡す（PRプレビューには渡さない。design.md §8）。
+      # Sentry の DSN も本番デプロイにだけ渡す（design.md §8）。
       # DSN は送信専用のキーでバンドルに埋め込まれる前提の値だが、シークレットで管理する
+      # ※ 現在はいずれも未接続のため未設定で、ログイン UI は隠れ Sentry は無効になる
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
-      - name: Publish to gh-pages
-        uses: JamesIves/github-pages-deploy-action@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          folder: dist
-          branch: gh-pages
-          clean: true
-          clean-exclude: pr-preview
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
