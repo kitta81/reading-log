@@ -1,12 +1,14 @@
-# TODOアプリ 設計書
+# 読書記録アプリ 設計書
 
-この文書は、TODOアプリの設計・構成の「正」である。機能の振る舞いについては [spec.md](spec.md)、開発のルールと手順については [AGENTS.md](../AGENTS.md) と [docs/skills/](skills/) を参照。
+この文書は、読書記録アプリの設計・構成の「正」である。機能の振る舞いについては [spec.md](spec.md)、開発のルールと手順については [AGENTS.md](../AGENTS.md) と [docs/skills/](skills/) を参照。
+
+このリポジトリは、TODOアプリ（kitta81/todo-app）をテンプレートとして生成した。土台の構成（開発ハーネス、CI/CD、計測・監視の仕組み）はテンプレートから引き継ぎ、ドメインをタスクから本へ置き換えている。
 
 ## 1. 全体構成
 
-- シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/todo-app/`）から配信される。バックエンドは Supabase を採用し、ログイン時のみ通信する（[7. バックエンド設計](#7-バックエンド設計) 参照）
+- シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/reading-log/`）から配信される
 - 技術構成: React 19 + Vite 6 + TypeScript（strict）。UI ライブラリは Mantine v9 で、独自 CSS は持たない方針
-- データはブラウザの localStorage を正とし、ログイン中はクラウド（Supabase）と同期する。未ログイン時は外部サービスとの通信を行わない
+- データはブラウザの localStorage のみを正とする。バックエンド（Supabase）の接続基盤はあるが未接続で、外部サービスとの通信は行わない（[7. バックエンド](#7-バックエンド未接続) 参照）
 
 ## 2. 主要モジュールと責務
 
@@ -14,50 +16,44 @@
 
 | ファイル | 主な要素 | 責務 |
 | --- | --- | --- |
-| `src/domain/types.ts` | `Task` / `Subtask` / `TaskList` / `TaskStorage` など | 保存データと画面で扱うデータの形の定義、表示用の定数（優先度・繰り返し・リストの既定値） |
-| `src/domain/storage.ts` | `parseStorageJson` / `parseTasksJson` / `loadStorageData` / `saveTasks` / `serializeTasks` / `loadTheme` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証と移行、エクスポート形式への変換 |
-| `src/domain/logic.ts` | `computeTaskStats` / `nextDueDate` / `matchesQuery` / `filterTasks` / `compareTasks` / `parseTags` | 統計集計、繰り返しの次回期限計算、検索の一致判定、絞り込みと並び替え、期限判定、日付とタグ入力の正規化 |
-| `src/domain/sync.ts` | `resolveInitialSync` / `isPristine` | 初回ログイン時の同期方針（アップロード／取り込み／競合確認）の判定 |
-| `src/lib/supabase.ts` | `isSupabaseConfigured` / `loadSupabaseClient` | Supabase への接続基盤。環境変数による有効化、supabase-js の動的 import、アプリ向けの最小インターフェース（`SupabaseClientLike`）への変換 |
-| `src/lib/sentry.ts` | `isSentryConfigured` / `buildSentryOptions` / `initSentry` | Sentry への接続基盤。環境変数（DSN）による有効化、@sentry/react の動的 import と初期化（[8. エラー監視](#8-エラー監視sentry) 参照） |
-| `src/hooks/useTasks.ts` | `useTasks` | タスク・リスト・選択中リスト・Undo スナップショットの状態管理、localStorage への保存、タスクとリストへの操作（追加・完了・編集・並び替え・インポート/エクスポート等）。同期用の `adoptData`（取り込み）と `resetToGuest`（ログアウト時の初期化）も持つ |
+| `src/domain/types.ts` | `Book` / `BookStatus` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色） |
+| `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換 |
+| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `todayString` | フォーム入力の保存形式への正規化（読了日の保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計 |
+| `src/lib/supabase.ts` | `isSupabaseConfigured` / `loadSupabaseClient` | Supabase への接続基盤。環境変数による有効化、supabase-js の動的 import、アプリ向けの最小インターフェース（`SupabaseClientLike`）への変換。保存ペイロードの型は `BookStorage`。現時点では未接続 |
+| `src/lib/sentry.ts` | `isSentryConfigured` / `buildSentryOptions` / `initSentry` | Sentry への接続基盤。環境変数（DSN）による有効化、@sentry/react の動的 import と初期化（[8. エラー監視](#8-エラー監視sentry未接続) 参照）。現時点では未接続 |
+| `src/hooks/useBooks.ts` | `useBooks` | 本の一覧・Undo スナップショット・インポート通知の状態管理、localStorage への保存、本への操作（追加・編集・削除・インポート/エクスポート） |
 | `src/hooks/useAuth.ts` | `useAuth` | 認証状態（ユーザー・読み込み中）の管理と、サインイン/アウトの委譲。未設定時は無効 |
-| `src/hooks/useCloudSync.ts` | `useCloudSync` | ログイン時のクラウド同期。初回同期（アップロード／取り込み／競合の保持）と、ログイン中のデバウンス保存を担う |
-| `src/components/AuthButton.tsx` | `AuthButton` | ヘッダーのログイン/ログアウト部品。表示の出し分けだけを担う |
-| `src/components/SyncConflictDialog.tsx` | `SyncConflictDialog` | 同期の競合（自動判定できない場合）に、どちらを残すかを確認するダイアログ |
-| `supabase/migrations/` | SQL マイグレーション | Supabase 側のテーブル定義と RLS ポリシー（フェーズ1は `user_data` テーブル） |
-| `src/hooks/useViewSettings.ts` | `useViewSettings` | 表示設定（絞り込み・今日のみ・検索クエリ・タグ絞り込み・並び替え・検索欄の開閉・統計表示）の状態管理。Toolbar と表示計算の両方から使うためフックに束ねる |
-| `src/components/TaskForm.tsx` | `TaskForm` | タスク追加フォーム。入力値と詳細項目の折り畳みを内部状態として持ち、追加はコールバック（`onAddTask`）で親へ渡す |
-| `src/components/ListManager.tsx` | `ListManager` | リスト切り替えボタン群とリスト管理（追加・名前変更・削除）。管理パネルの開閉・入力値を内部状態として持ち、名前変更中かどうかを親へ通知する |
-| `src/components/Toolbar.tsx` | `Toolbar` | 残り件数、絞り込み・検索・並び替え・タグ絞り込み、統計表示切替、エクスポート/インポート。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
-| `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネルと期限リマインダーのバッジ群 |
-| `src/components/TaskList.tsx` | `TaskList` | タスク一覧の各行。編集フォーム・サブタスク欄・ドラッグ中 ID を内部状態として持ち、編集中かどうかを親へ通知する |
-| `src/App.tsx` | `App` コンポーネント | 組み立て専用。全体にまたがる状態（テーマ、ショートカット一覧の開閉）とキーボードショートカットの抑止フラグだけを持ち、`useTasks`・`useViewSettings` と各コンポーネントを組み合わせる |
+| `src/components/AuthButton.tsx` | `AuthButton` | ヘッダーのログイン/ログアウト部品。表示の出し分けだけを担う。接続情報が未設定の場合は App 側で描画しない |
+| `src/hooks/useViewSettings.ts` | `useViewSettings` | 表示設定（状態フィルタ・検索クエリ・検索欄の開閉・統計表示）の状態管理。Toolbar と表示計算の両方から使うためフックに束ねる |
+| `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する |
+| `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・検索・統計表示切替、エクスポート/インポート。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
+| `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数） |
+| `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
+| `src/App.tsx` | `App` コンポーネント | 組み立て専用。全体にまたがる状態（テーマ、ショートカット一覧の開閉）とキーボードショートカットの抑止フラグだけを持ち、`useBooks`・`useViewSettings` と各コンポーネントを組み合わせる |
 
 - `src/main.tsx`: エントリポイント。Mantine のスタイルを読み込み、`App` を `React.StrictMode` で描画する
-- テスト: `src/App.test.tsx`（画面を通した統合テスト。コンポーネントもこの統合テストで検証する）と、対象モジュールの隣に同居させた単体テスト（`src/domain/*.test.ts`、`src/hooks/*.test.ts`）
+- テスト: `src/App.test.tsx`（画面を通した統合テスト。コンポーネントもこの統合テストで検証する）と、対象モジュールの隣に同居させた単体テスト（`src/domain/*.test.ts`、`src/hooks/*.test.ts`、`src/lib/*.test.ts`）
 - `e2e/`: E2E テスト（Playwright）
 
 モジュールを追加・分割する場合は、この責務の境界に沿って分けること（配置ルールは [AGENTS.md](../AGENTS.md) の「ファイル配置」参照）。
 
 ## 3. 状態管理と永続化
 
-- 状態管理は React の `useState` のみで行う（外部の状態管理ライブラリは使わない）。タスク・リストが正のデータで、表示用の一覧（絞り込み・並び替え後）はレンダリング時に導出する
-- 正のデータの状態と保存処理は `src/hooks/useTasks.ts` に集約する。画面（App）はフックが返す状態と操作関数だけを使う
+- 状態管理は React の `useState` のみで行う（外部の状態管理ライブラリは使わない）。本の一覧が正のデータで、表示用の一覧（絞り込み後）はレンダリング時に導出する
+- 正のデータの状態と保存処理は `src/hooks/useBooks.ts` に集約する。画面（App）はフックが返す状態と操作関数だけを使う
 - 画面側の状態は「使う場所の近くに置く」を原則とし、次のように配置する
-  - 表示設定（絞り込み・並び替え・検索・統計表示の切替）は `src/hooks/useViewSettings.ts` に束ねる。Toolbar とタスク一覧の表示計算の両方から使うため
-  - フォームの入力値・編集状態・リスト管理の入力・ドラッグ中 ID など、その部品の中で完結する状態はコンポーネント内部で持つ
-  - App に残すのは、全体にまたがる状態（テーマ、ショートカット一覧の開閉）と、キーボードショートカットの抑止に使うフラグ（編集中・名前変更中。子コンポーネントからコールバックで通知を受ける）だけとする
-- 初期状態は `loadStorageData` で localStorage から読み込む。タスク・リストが変わるたびに `useEffect` で保存する（初回レンダリングでは保存しない。読み込んだデータをそのまま書き戻して旧形式を潰さないため）
-- テーマと選択中リストは、それぞれ専用の localStorage キー（`todo-app-theme` / `todo-app-active-list`）に保存する
-- 削除の取り消し（Undo）はスナップショット方式。削除前のタスク配列を state に保持し、5秒のタイマーで破棄する。削除以外の変更ではスナップショットを破棄する
+  - 表示設定（状態フィルタ・検索・統計表示の切替）は `src/hooks/useViewSettings.ts` に束ねる。Toolbar と一覧の表示計算の両方から使うため
+  - フォームの入力値・編集状態など、その部品の中で完結する状態はコンポーネント内部で持つ
+  - App に残すのは、全体にまたがる状態（テーマ、ショートカット一覧の開閉）と、キーボードショートカットの抑止に使うフラグ（編集中。子コンポーネントからコールバックで通知を受ける）だけとする
+- 初期状態は `loadStorageData` で localStorage から読み込む。本が変わるたびに `useEffect` で保存する（初回レンダリングでは保存しない。読み込んだデータをそのまま書き戻さないため）
+- テーマは専用の localStorage キー（`reading-log-theme`）に保存する
+- 削除の取り消し（Undo）はスナップショット方式。削除前の本の配列を state に保持し、5秒のタイマーで破棄する。削除以外の変更ではスナップショットを破棄する。インポートも同じ仕組みで取り消せる
 - 保存処理は失敗しても例外を外へ出さない（容量超過などでもアプリを止めない）
 
-### スキーマ移行の方式
+### スキーマの扱い
 
-- 保存データにはバージョン番号を持たせ、現行は v5（`SCHEMA_VERSION = 5`）。v5 ではデータ全体の最終更新日時（`updatedAt`）を保存形式に含める（クラウド同期の競合解決のため。design.md §7.5 参照）
-- 読み込みとインポートは単一のパース関数 `parseStorageJson` に集約する。バージョンごとに分岐し、旧形式はメモリ上で現行形式に正規化する。次に保存が起きるタイミングで、現行形式として書き出される
-- 未知の（将来の）バージョンは、意味が保証できないため読み込まない
+- 保存データにはバージョン番号を持たせ、現行は v1（`SCHEMA_VERSION = 1`）。v1 が初版のため移行処理はまだ存在しない。保存形式にはデータ全体の最終更新日時（`updatedAt`）を含める（将来のクラウド同期の競合解決のため）
+- 読み込みとインポートは単一のパース関数 `parseStorageJson` に集約する。形式が不正な要素は個別に除外し、バージョンが一致しないデータは読み込まない
 - 形式を変えるときの作法（バージョン引き上げ・移行テスト・入出力の整合）は [AGENTS.md](../AGENTS.md) の「スキーマ変更の作法」に従う
 
 ## 4. テスト構成
@@ -73,20 +69,20 @@
 | --- | --- | --- |
 | CI（`ci.yml`） | PR | npm audit（high 以上で失敗）、型チェック、Lint、カバレッジ付き単体テスト、ビルド、E2E。カバレッジレポートをアーティファクトに保存 |
 | CodeQL（`codeql.yml`） | PR 等 | 静的解析 |
-| PR プレビュー（`preview.yml`） | PR | プレビューを gh-pages の `pr-preview` 配下へデプロイし、URL を PR にコメントする。PR クローズ時に削除 |
-| Deploy（`deploy.yml`） | main への push | ビルドし、gh-pages ブランチへ配信する（`pr-preview` は保持） |
+| Deploy（`deploy.yml`） | main への push | ビルドし、GitHub Pages（GitHub Actions 方式: configure-pages / upload-pages-artifact / deploy-pages）で配信する |
 | Release Please（`release-please.yml`） | main への push | リリース PR の作成・更新 |
 | Metrics（`metrics.yml`） | main への push | テスト数とカバレッジを計測し、metrics ブランチの履歴へ追記する（下記「テスト・カバレッジ履歴」参照） |
-| Uptime（`uptime.yml`） | 30分間隔（schedule）・手動 | 公開サイト3つの死活監視。ダウン検知で Issue を自動作成し、復旧で自動クローズする（下記「死活監視」参照） |
+| Uptime（`uptime.yml`） | 30分間隔（schedule）・手動 | 公開サイトの死活監視。ダウン検知で Issue を自動作成し、復旧で自動クローズする（下記「死活監視」参照） |
 
 - CI の Node バージョンは `.node-version` で固定し、各ワークフローは `node-version-file` でそれを参照する（正は `.node-version` の 22）
 - 依存パッケージの更新は Dependabot が自動で PR を作る
+- PR プレビューは、テンプレートでは gh-pages ブランチ方式だったため、GitHub Actions 方式の Pages では配信できない。reading-log では preview ワークフローを削除し、PR プレビューは当面なしとする（再導入する場合は配信方式ごと再設計する）
 
 ### テスト・カバレッジ履歴（metrics）
 
-開発ダッシュボード（kitta81/todo-dev-dashboard）がテスト数とカバレッジの時系列グラフを描けるよう、計測結果を履歴として蓄積する仕組み。
+テスト数とカバレッジの時系列を可視化できるよう、計測結果を履歴として蓄積する仕組み（テンプレートから継承）。
 
-- 保存先は専用ブランチ `metrics` の `metrics/history.json`（エントリの配列）。main のツリーにはシード用の初期ファイルだけを置き、以後の追記は metrics ブランチ側で行う
+- 保存先は専用ブランチ `metrics` の `metrics/history.json`（エントリの配列）。main のツリーには初期ファイル（空配列）だけを置き、以後の追記は metrics ブランチ側で行う
 - エントリの形式は `{ date（ISO）, sha, tests（件数）, coverage: { statements, branches, functions, lines } | null, source }`。`source` は自動記録が `"ci"`、リリース時点の既知の値を手で入れたシードが `"release"`。カバレッジが不明な過去分は `coverage: null`
 - Metrics ワークフローが main への push のたびに `scripts/metrics/record.mjs` を実行し、カバレッジ付きテストの結果からエントリを生成して追記する。追記ロジック（既存履歴の読み込み・重複 sha のスキップ・追記）は `scripts/metrics/history.mjs` の純粋関数に切り出し、単体テストで検証する
 - metrics ブランチへの push は `GITHUB_TOKEN`（ワークフローに `contents: write` を明示）で行う。main のブランチ保護には触れない。トリガーは main への push のみに限定し、metrics ブランチへの push では発火しないため再帰しない
@@ -94,10 +90,10 @@
 
 ### 死活監視（uptime）
 
-公開サイトが落ちたことに気づけるよう、GitHub Actions の定期実行で死活監視する。当初は UptimeRobot を想定していたが、サインアップ時の人間確認（Cloudflare Turnstile）が自動化環境・ユーザー引き継ぎのいずれでも通らなかったため、GitHub Actions 方式に切り替えた（経緯は Issue #64 のコメントに記録）。
+公開サイトが落ちたことに気づけるよう、GitHub Actions の定期実行で死活監視する（テンプレートから継承した GitHub Actions 方式）。
 
-- 監視対象は公開サイト3つ: TODOアプリ本体（https://kitta81.github.io/todo-app/）、muse-showcase、todo-dev-dashboard
-- Uptime ワークフローが30分間隔（`*/30 * * * *`）と手動実行（workflow_dispatch）で `scripts/uptime/run.mjs` を実行し、各サイトを curl で確認する。HTTP 200 のみを正常とし、200 以外または15秒のタイムアウトをダウンと判定する
+- 監視対象は読書記録アプリ本体のみ: https://kitta81.github.io/reading-log/
+- Uptime ワークフローが30分間隔（`*/30 * * * *`）と手動実行（workflow_dispatch）で `scripts/uptime/run.mjs` を実行し、サイトを curl で確認する。HTTP 200 のみを正常とし、200 以外または15秒のタイムアウトをダウンと判定する
 - ダウン時: そのサイト用の open な Issue（ラベル `uptime`、タイトルにサイトの URL を含む形式で照合）が無ければ新規作成する。既にあれば何もしない（重複を作らない）
 - 復旧時: そのサイト用の open な Issue があれば、復旧コメントを付けてクローズする
 - 判定と Issue の要否決定は `scripts/uptime/check.mjs` の純粋関数に切り出し、単体テストで検証する。Issue の読み書きは `GITHUB_TOKEN`（ワークフローに `issues: write` を明示）で行う
@@ -106,114 +102,88 @@
 ### リリース
 
 - バージョンと CHANGELOG は release-please がコミットの種別プレフィックスから生成する。手動でバージョンを上げたりタグを打ったりしない
-- release-please は専用の GitHub App（kitta81-release-please）のトークンで動作する。これにより、リリース PR にも通常の PR と同様に CI が自動で起動する
+- release-please は専用の GitHub App（kitta81-release-please）のトークンで動作する構成だが、reading-log への App インストールとシークレット（`APP_ID` / `APP_PRIVATE_KEY`）の登録は未実施である。そのため現時点では Release Please ワークフローは失敗する（残作業。PROGRESS.md 参照）
 - リリース PR のマージはユーザーの承認後に行う。マージされると GitHub Release とタグが作られ、Deploy によって本番へ反映される
 
 ## 6. AI レビュー（Gemini Code Assist）の位置づけ
 
-- PR には Gemini Code Assist による自動レビューが付く。レビューの観点は `.gemini/styleguide.md` に定義し、仕様・設計との不整合も指摘対象に含める
+- PR には Gemini Code Assist による自動レビューが付く想定で、レビューの観点は `.gemini/styleguide.md` に定義し、仕様・設計との不整合も指摘対象に含める。ただし reading-log への Gemini インストールは未実施のため、現時点ではレビューは付かない
 - AI レビューの指摘は鵜呑みにせず、証拠（CI 結果・ローカル実行・公式情報）で正しさを判断してから対応する。対応手順は [docs/skills/review-response.md](skills/review-response.md) 参照
 - 開発ハーネス（AGENTS.md と docs/skills/ の手順書群）が、人間とエージェント共通の作業ルールである。各タスクの完了時には振り返りを行い、学びをハーネスへ還元する（[docs/skills/retrospective.md](skills/retrospective.md)）
 - AGENTS.md はテンプレート利用に備え、各節を汎用／固有に分類している（AGENTS.md の「テンプレートとしての構成」）。新しいアプリでは固有部分だけを差し替える
 - 他の AI ツール向けの入口として `CLAUDE.md` と `.cursor/rules/agents.mdc` を置くが、内容は AGENTS.md と docs/skills/ への案内のみとし、ルールの二重管理を避ける
 - Issue と PR の型は `.github/ISSUE_TEMPLATE/` と `.github/pull_request_template.md` に置く。Issue には受け入れ条件の欄を必須として含め、PR には変更概要・テスト結果・振り返りの欄を用意して、記録の形式を揃える
 
-## 7. バックエンド設計
+## 7. バックエンド（未接続）
 
-この節は、Issue #63 で導入したバックエンド（Supabase）の設計を記録するもの。方針は 2026-12-03 にユーザー承認され、同日に実装済み（#120・#121・#122）。実プロジェクトへの接続は、プロジェクト作成後に接続情報（リポジトリ変数）を設定して行う（§7.8）。
+この節は、将来 Supabase を接続するときの設計方針を記録するもの。現時点では未接続で、接続基盤（`src/lib/supabase.ts`・`src/hooks/useAuth.ts`・`src/components/AuthButton.tsx`）だけが土台として存在する。テンプレート元（todo-app）での導入実績に基づく。
 
-### 7.1 全体構成
+### 7.1 全体構成（接続時の方針）
 
 - バックエンドは Supabase（PostgreSQL + Auth）を採用する。フロントエンドは GitHub Pages の静的配信のまま変えない
 - ログインは任意機能とする。未ログイン時は現行どおり localStorage のみで完結し、オフラインでも使える
-
-```
-ブラウザ（React SPA / GitHub Pages）
-  ├─ 未ログイン時: localStorage のみで動作（現行どおり）
-  └─ ログイン時: supabase-js ── HTTPS ──▶ Supabase
-                                            ├─ Auth（Google ログイン）
-                                            └─ PostgreSQL（user_data テーブル + RLS）
-```
-
 - `supabase-js` は動的 import とし、ログイン操作をしたときにだけ読み込む。初期表示のバンドルには含めない
 
 ### 7.2 認証
 
 - 認証方式は Google ログイン（Supabase Auth）。パスワードは自前で持たない
-- 認証と DB（RLS）は同時導入を前提とする。データの持ち主を決めるのが認証であり、RLS の「自分のデータだけ」は認証が返すユーザー ID を前提にするため、後付けにすると設計のやり直しになる
+- 認証と DB（RLS）は同時導入を前提とする
 
 ### 7.3 データモデル（フェーズ1）
 
-- フェーズ1ではテーブルを正規化しない。ユーザー1人につき1行に、データ一式を保存する
+- フェーズ1ではテーブルを正規化しない。ユーザー1人につき1行に、データ一式（`BookStorage` の JSON）を保存する
 
 | 列 | 型 | 内容 |
 | --- | --- | --- |
 | `user_id` | uuid（主キー） | 認証ユーザー ID（`auth.users` を参照） |
-| `schema_version` | integer | 保存データのスキーマバージョン（現行は 5） |
-| `data` | jsonb | スキーマ形式のデータ一式（リスト・タスク・サブタスク） |
+| `schema_version` | integer | 保存データのスキーマバージョン（現行は 1） |
+| `data` | jsonb | スキーマ形式のデータ一式（本の一覧） |
 | `updated_at` | timestamptz | 最終更新日時。同期の競合解決に使う |
 
-- アクセスは `user_id` で1行を引くだけなので、フェーズ1の間はクエリチューニングを要しない
-- クラウドから読み込んだデータも、現行の検証・移行ロジック（`parseStorageJson` 等）を通してから使う。スキーマ移行の作法は従来どおり（[AGENTS.md](../AGENTS.md) の「スキーマ変更の作法」）
-- **マイグレーション適用後の必須手順（Data API への公開）**: SQL Editor で作成したテーブルは、Supabase の Data API に自動では公開されない。Integrations → Data API の設定で対象テーブル（`user_data`）を公開（exposed）にしないと、アプリ（supabase-js / PostgREST）から読み書きできない。RLS ポリシーの設定だけでは不十分で、公開設定がないと同期が無言で失敗する。実接続時（2026-12-03）に実際にこの状態に陥り、公開設定を有効化して同期の正常動作を確認済み。以後、テーブルを追加・再作成したときは必ずこの公開設定まで行うこと
+- クラウドから読み込んだデータも、現行の検証ロジック（`parseStorageJson` 等）を通してから使う
+- **マイグレーション適用後の必須手順（Data API への公開）**: SQL Editor で作成したテーブルは、Supabase の Data API に自動では公開されない。Integrations → Data API の設定で対象テーブル（`user_data`）を公開（exposed）にしないと、アプリ（supabase-js / PostgREST）から読み書きできない。RLS ポリシーの設定だけでは不十分で、公開設定がないと同期が無言で失敗する（テンプレート元で実際に発生し解消した事象）。テーブルを追加・再作成したときは必ずこの公開設定まで行うこと
 
 ### 7.4 RLS とセキュリティの前提
 
-- RLS（Row Level Security）で「`auth.uid() = user_id` の行だけ読み書き可」とし、自分のデータしか触れないことを DB 側で担保する。これが防御の正である
-- フロントに置く公開キー（anon key）は公開される前提のものとして扱う。強い権限を持つ `service_role` キーはフロントに絶対に置かない（必要になった場合は Edge Functions 側に隔離する）
-- フロント側のバリデーションや制御は改ざんされうる前提で、UX のためのものと位置づける。整合性の担保は DB 側（RLS・制約）に置く
-- ログイントークンは `supabase-js` がブラウザ側に保持する前提で、XSS 対策（React のエスケープ、依存パッケージの監査、CodeQL）を継続する
+- RLS（Row Level Security）で「`auth.uid() = user_id` の行だけ読み書き可」とし、自分のデータしか触れないことを DB 側で担保する
+- フロントに置く公開キー（anon key）は公開される前提のものとして扱う。強い権限を持つ `service_role` キーはフロントに絶対に置かない
 
-### 7.5 同期ルール
+### 7.5 同期ルール（接続時に実装する）
 
-- 表示はローカルキャッシュ（localStorage）から即時に行い、裏でクラウドから最新を取得して反映する（初回表示をネットワーク待ちにしない）
-- 保存は、データが変わるたびにデバウンス（1秒）を入れてクラウドへ送る
-- 競合の解決は、更新日時（`updated_at`）の新しい方を正とする last-write-wins。個人利用で端末をまたいだ同時編集はほぼ起きない前提の単純方式とする
-- 初回ログイン時: クラウド側が空なら、ローカルのデータをそのままアップロードする。両方にデータがある場合は、更新日時の新しい方を正とする。判定は純粋関数 `resolveInitialSync`（`src/domain/sync.ts`）に集約する
-- ローカル側の更新日時はスキーマ v5 から保存形式に含めて記録する（`updatedAt`）。v4 以前に作られたローカルデータには更新日時がなく比較できない。その場合はデータを黙って捨てず、どちらを残すかユーザーに確認する（`SyncConflictDialog`）。ローカルに実質的なデータ（タスク）がない場合は、確認せずクラウドを取り込む
-- クラウドから取り込んだデータは `useTasks` の `adoptData` でローカルに置き換え、更新日時も引き継ぐ。取り込んだデータ（同期済みの更新日時と一致するもの）はクラウドへ送り返さない
-- クラウドのデータを現行の検証・移行ロジックで解釈できない場合（将来のバージョン等）は、どちらのデータにも触らず同期を中止する
-- ログアウト時: ローカルのキャッシュを消し、ゲスト状態（localStorage のみの新規状態）に戻る（`resetToGuest`）。端末を共有しても前ユーザーのデータが残らないようにするため
-- 同期処理の本体は `src/hooks/useCloudSync.ts`。接続情報が未設定の環境ではクライアント自体が読み込まれず、同期は一切動作しない
+- テンプレート元の同期層（`src/domain/sync.ts`・`src/hooks/useCloudSync.ts`・競合ダイアログ）は、タスク形式に依存していたため reading-log では削除した。接続時は本の形式に合わせて再実装する
+- 方針はテンプレート元と同じ: 表示はローカルから即時に行い、変更はデバウンスしてクラウドへ保存する。競合は更新日時（`updated_at`）の新しい方を正とする last-write-wins。初回ログイン時は、クラウドが空ならローカルをアップロードし、ローカルに実質的なデータがなければクラウドを取り込み、判定できない場合はデータを捨てずユーザーに確認する。ログアウト時はローカルキャッシュを消してゲスト状態に戻る
+- 同期ルールの判定は純粋関数に集約し、TDD で実装する
 
 ### 7.6 プレビュー環境の扱い
 
-- PR プレビュー（gh-pages ブランチへのプレビューデプロイ）は **Supabase に接続しない**。プレビュー環境には接続情報（プロジェクト URL・公開キー）を渡さず、ログイン・同期機能は無効化された状態でデプロイする。プレビューではゲストモード（localStorage のみ）で画面と操作の動作確認を行う
-- 理由は、未レビューのコードが本番 DB に触らないようにするためである。プレビューも本番 Supabase につなぐ案は採らない
-- 将来、同期機能までプレビューで確認したくなった場合は、本番とは別に検証用の Supabase プロジェクトを用意し、プレビューはそちらに接続する方式を検討する（現時点では採用しない）
+- 将来 PR プレビューを再導入する場合も、プレビューは **Supabase に接続しない**。プレビュー環境には接続情報（プロジェクト URL・公開キー）を渡さず、ログイン・同期機能は無効化された状態でデプロイする
+- 理由は、未レビューのコードが本番 DB に触らないようにするためである
 
-### 7.7 フェーズ2の見通し（将来）
+### 7.7 未決事項・前提
 
-- データ量やサーバー側クエリの必要性が出てきたら、テーブルを正規化する（lists / tasks / subtasks）
-- その時点で、アクセスパターンに合わせてインデックスを設計する。RLS で常に条件に入る `user_id` を先頭にした複合インデックス（例: `(user_id, list_id)`、`(user_id, 期限)`）、タグ検索には GIN、本文検索には pg_trgm 等を候補とする
-- 運用後は Supabase の性能ダッシュボードで実行時間の長いクエリを実測し、遅いものだけを対象に EXPLAIN で確認して対応する。最初から全てにインデックスを張ることはしない（書き込みが遅くなるため）
+- **Supabase アカウントでのプロジェクト作成（オーナー作業）が実接続の前提**である。プロジェクト作成後、接続情報（プロジェクト URL と公開キー）をリポジトリ変数 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` に設定すると、本番デプロイでログイン機能が有効になる（deploy.yml 経由）。あわせて Supabase 側で Google ログインの有効化と、マイグレーション（`supabase/migrations/`、接続時に作成）の適用が必要
+- 本件は今後の課題として PROGRESS.md に記録している
 
-### 7.8 未決事項・前提
+## 8. エラー監視（Sentry）（未接続）
 
-- **Supabase アカウントの作成（オーナー作業）が実接続の前提**である。プロジェクト作成後、接続情報（プロジェクト URL と公開キー）をリポジトリ変数 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` に設定すると、本番デプロイでログイン機能が有効になる（deploy.yml 経由）。あわせて Supabase 側で Google ログインの有効化と、マイグレーション（`supabase/migrations/`）の適用が必要
-- 実プロジェクトでのログイン・同期の動作確認は、接続情報の設定後に別途行う
-- 本件の管理は Issue #63 で行う
-
-## 8. エラー監視（Sentry）
-
-この節は、Issue #50 で導入したエラー監視（Sentry）の設計を記録するもの。プロジェクトはオーナーが作成済み（組織 orbit0801、プロジェクト todo-app、React、無料プラン）。
+エラー監視（Sentry）の基盤はテンプレートから引き継いでいるが、reading-log 用のプロジェクトは未作成で、現時点では無効である。
 
 ### 8.1 有効化と接続
 
 - 有効化は環境変数 `VITE_SENTRY_DSN` で切り替える。設定されている場合のみ、`src/lib/sentry.ts` の `initSentry` が `@sentry/react` を動的 import して初期化する。未設定の場合は SDK 自体を読み込まない（Supabase 連携と同じパターン）
-- 初期化はエントリポイント（`src/main.tsx`）から起動直後に行う。初期化に失敗してもアプリの起動は妨げない（失敗時は監視なしで継続し、次回呼び出しで再試行できるようキャッシュを破棄する）
-- DSN は GitHub の Actions シークレット `VITE_SENTRY_DSN` に登録し、本番デプロイ（deploy.yml）でのみビルドに渡す。PR プレビューには渡さないため、プレビューでは監視は無効になる（§7.6 と同じ考え方）。DSN は送信専用のキーで、バンドルに埋め込まれる前提の値である
+- 初期化はエントリポイント（`src/main.tsx`）から起動直後に行う。初期化に失敗してもアプリの起動は妨げない
+- 接続時は、Sentry で reading-log 用のプロジェクトを作成し、DSN を GitHub の Actions シークレット `VITE_SENTRY_DSN` に登録する。DSN は本番デプロイ（deploy.yml）でのみビルドに渡す
 
 ### 8.2 捕捉範囲とリリース紐づけ
 
 - 捕捉範囲はエラーのみとする。`tracesSampleRate` は 0 とし、パフォーマンス計測（トレース）は行わない。セッションリプレイも有効化しない
-- `release` には package.json の `version` を渡し、エラーをリリースバージョンと紐づける（release-please がバージョンを管理するため、リリースごとに自動で切り替わる）
+- `release` には package.json の `version` を渡し、エラーをリリースバージョンと紐づける
 - 初期化オプションの組み立ては純粋関数 `buildSentryOptions` に切り出し、単体テストで検証する
 
-## 9. テンプレートとしての利用
+## 9. テンプレートとしての位置づけ
 
-このリポジトリは、TODOアプリ本体であると同時に、同構成（React + Vite + TypeScript、開発ハーネス、CI/CD、監視・計測の仕組み）で新しいアプリを作るときの雛形でもある。
+このリポジトリは、TODOアプリ（kitta81/todo-app）のテンプレートから生成した最初の派生アプリである。
 
-- 雛形から新しいアプリを起こす手順と差し替えチェックリストは [docs/template.md](template.md) にまとめる
-- アプリ名・表示名に連動する機械的な置換は、初期化スクリプト（`scripts/init/run.mjs`）で行う。置換計画と適用のロジックは `scripts/init/init.mjs` の純粋関数に切り出し、単体テストで検証する。スクリプトが対象とするのは特定できる文字列だけに絞り、接続先の作り直しや文書の書き換え等はチェックリスト側で扱う
-- 接続先（Supabase / Sentry 等）は雛形元のプロジェクトを共有せず、アプリごとに新規作成する前提とする
+- 生成手順と差し替えチェックリストは [docs/template.md](template.md) にまとまっている
+- アプリ名・表示名に連動する機械的な置換は、初期化スクリプト（`scripts/init/run.mjs`）で行った。置換計画と適用のロジックは `scripts/init/init.mjs` の純粋関数に切り出し、単体テストで検証する
+- 接続先（Supabase / Sentry 等）はテンプレート元のプロジェクトを共有せず、アプリごとに新規作成する前提とする（reading-log ではいずれも未接続）
