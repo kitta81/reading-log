@@ -22,7 +22,9 @@ function coverFileName(type: string): string {
 // 表紙画像を共有用の File として取得する。
 // ファイル共有に対応しない環境（canShare が無い・false）では取得自体を行わず、
 // 取得に失敗した場合（CORS・ネットワーク・HTTP エラー）も undefined を返して、
-// テキストのみの共有へフォールバックさせる
+// テキストのみの共有へフォールバックさせる。
+// 直接取得できない配信元（Google Books 等、CORS 非対応）については、
+// 直接取得に失敗したときにプロキシ経由の再取得を試みる
 async function fetchCoverFile(book: Book): Promise<File | undefined> {
   if (book.coverUrl === undefined || book.coverUrl === '') {
     return undefined;
@@ -37,6 +39,37 @@ async function fetchCoverFile(book: Book): Promise<File | undefined> {
   }
   try {
     const res = await fetch(book.coverUrl);
+    if (res.ok) {
+      const blob = await res.blob();
+      return new File([blob], coverFileName(blob.type), { type: blob.type });
+    }
+    if (res.status === 404) {
+      // 画像自体が存在しないため、プロキシ経由でも取得できない
+      return undefined;
+    }
+  } catch {
+    // 直接取得に失敗した場合はプロキシ経由を試みる
+  }
+  return fetchCoverFileViaProxy(book.coverUrl);
+}
+
+// 表紙画像をプロキシ経由で取得する。プロキシは Supabase Edge Function
+// （cover-proxy）で、ブラウザからは CORS で読めない配信元の画像を中継する。
+// 接続情報は環境変数 VITE_COVER_PROXY_URL / VITE_COVER_PROXY_KEY（anon キー）で、
+// どちらかでも未設定ならプロキシは使わない。取得に失敗した場合も undefined を
+// 返して、テキストのみの共有へフォールバックさせる
+async function fetchCoverFileViaProxy(coverUrl: string): Promise<File | undefined> {
+  const proxyUrl = import.meta.env.VITE_COVER_PROXY_URL as string | undefined;
+  const proxyKey = import.meta.env.VITE_COVER_PROXY_KEY as string | undefined;
+  if (proxyUrl === undefined || proxyUrl === '' || proxyKey === undefined || proxyKey === '') {
+    return undefined;
+  }
+  try {
+    const endpoint = new URL(proxyUrl);
+    endpoint.searchParams.set('url', coverUrl);
+    const res = await fetch(endpoint.toString(), {
+      headers: { apikey: proxyKey, Authorization: `Bearer ${proxyKey}` },
+    });
     if (!res.ok) {
       return undefined;
     }

@@ -35,12 +35,16 @@ jobs:
       # ※ 現在はいずれも未接続のため未設定で、ログイン UI は隠れ Sentry は無効になる
       # Google Books API キーも本番デプロイにだけ渡す（design.md §10）。
       # リファラ制限付きでバンドルに埋め込まれる前提のキーのため、リポジトリ変数（vars）で管理する
+      # 表紙プロキシ（design.md §11）の接続情報も本番デプロイにだけ渡す。
+      # URL と anon キー（公開前提の値）のため、リポジトリ変数（vars）で管理する
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
           VITE_GOOGLE_BOOKS_API_KEY: ${{ vars.VITE_GOOGLE_BOOKS_API_KEY }}
+          VITE_COVER_PROXY_URL: ${{ vars.VITE_COVER_PROXY_URL }}
+          VITE_COVER_PROXY_KEY: ${{ vars.VITE_COVER_PROXY_KEY }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
