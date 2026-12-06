@@ -269,3 +269,142 @@ describe('shareBook（表紙画像つき共有）', () => {
     });
   });
 });
+
+describe('shareBook（表紙画像のプロキシ経由フォールバック）', () => {
+  const PROXY_URL = 'https://example.supabase.co/functions/v1/cover-proxy';
+  const PROXY_KEY = 'test-anon-key';
+  // Google Books の表紙は CORS で直接取得できない配信元の例
+  const bookWithGoogleCover: Book = {
+    ...book,
+    coverUrl:
+      'https://books.google.com/books/content?id=abc123&printsec=frontcover&img=1&zoom=1&source=gbs_api',
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function stubProxyEnv(): void {
+    vi.stubEnv('VITE_COVER_PROXY_URL', PROXY_URL);
+    vi.stubEnv('VITE_COVER_PROXY_KEY', PROXY_KEY);
+  }
+
+  function imageResponse(type = 'image/jpeg') {
+    return {
+      ok: true,
+      blob: () => Promise.resolve(new Blob(['cover-image'], { type })),
+    };
+  }
+
+  it('直接取得に失敗したら、プロキシ経由で表紙を取得して files 付きで共有する', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubProxyEnv();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(imageResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe(bookWithGoogleCover.coverUrl);
+    const proxyUrl = new URL(fetchMock.mock.calls[1][0] as string);
+    expect(`${proxyUrl.origin}${proxyUrl.pathname}`).toBe(PROXY_URL);
+    expect(proxyUrl.searchParams.get('url')).toBe(bookWithGoogleCover.coverUrl);
+    expect(fetchMock.mock.calls[1][1]).toEqual({
+      headers: { apikey: PROXY_KEY, Authorization: `Bearer ${PROXY_KEY}` },
+    });
+    expect(share).toHaveBeenCalledTimes(1);
+    const data = share.mock.calls[0][0] as ShareData;
+    expect(data.files).toHaveLength(1);
+    expect(data.files?.[0]?.name).toBe('cover.jpg');
+    expect(data.files?.[0]?.type).toBe('image/jpeg');
+  });
+
+  it('直接取得が HTTP エラーの場合も、プロキシ経由で表紙を再取得する', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubProxyEnv();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, blob: () => Promise.resolve(new Blob([])) })
+      .mockResolvedValueOnce(imageResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const data = share.mock.calls[0][0] as ShareData;
+    expect(data.files).toHaveLength(1);
+  });
+
+  it('プロキシ経由でも取得に失敗したら、テキストのみで共有する', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubProxyEnv();
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledWith({
+      title: '読書記録',
+      text: buildShareText(bookWithGoogleCover),
+      url: SHARE_URL,
+    });
+  });
+
+  it('プロキシ変数が未設定なら、直接取得の失敗後にプロキシを試みない', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    vi.stubEnv('VITE_COVER_PROXY_URL', '');
+    vi.stubEnv('VITE_COVER_PROXY_KEY', '');
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(share).toHaveBeenCalledWith({
+      title: '読書記録',
+      text: buildShareText(bookWithGoogleCover),
+      url: SHARE_URL,
+    });
+  });
+
+  it('プロキシ変数が片方だけ設定されている場合はプロキシを試みない', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    vi.stubEnv('VITE_COVER_PROXY_URL', PROXY_URL);
+    vi.stubEnv('VITE_COVER_PROXY_KEY', '');
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(share).toHaveBeenCalledWith({
+      title: '読書記録',
+      text: buildShareText(bookWithGoogleCover),
+      url: SHARE_URL,
+    });
+  });
+
+  it('直接取得が成功したら、プロキシ変数が設定されていてもプロキシを試みない', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubProxyEnv();
+    const fetchMock = vi.fn().mockResolvedValue(imageResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(bookWithGoogleCover.coverUrl);
+    const data = share.mock.calls[0][0] as ShareData;
+    expect(data.files).toHaveLength(1);
+  });
+});
