@@ -211,3 +211,11 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 - 状態管理は `src/hooks/useBookSearch.ts`。300ms のデバウンス、AbortController による中断、結果に検索クエリを持たせて「現在の入力と一致する結果だけを表示する」ことで古い応答の上書きを防ぐ
 - API キーは任意。Google Books はキーなしでも検索できるが、キーなしリクエストは Google 側の共有プロジェクトのクォータで処理されるため、混雑時に 429（クォータ超過）になり候補が出ないことがある。安定させる場合は Google Cloud で API キーを発行し、環境変数 `VITE_GOOGLE_BOOKS_API_KEY`（ビルド時に埋め込まれる公開前提のキー。リポジトリ変数での管理を想定）に設定する
 - 候補検索はプログレッシブエンハンスメントと位置付ける。検索の失敗・オフライン・クォータ超過はいずれも「候補が表示されない」ことに帰着させ、手入力による登録・編集（本体機能）を妨げない。単体テストでは setupTests で fetch を既定で失敗させ、実通信が混入しないようにしている
+
+## 11. 共有（Web Share API）
+
+登録した本の共有は、ブラウザ標準の Web Share API を中心に構成し、特定の SNS への依存を持たない。
+
+- 共有文の組み立ては純粋関数 `buildShareText`（`src/domain/share.ts`）に切り出し、単体テストで検証する。URL は共有文には含めず、共有方法ごとに付け分ける
+- 共有アクションは `src/lib/share.ts` の `shareBook`。navigator.share が使えれば title / text / url を渡して共有シートを開く。キャンセル（AbortError）は正常系として扱い 'cancelled' を返す。それ以外の失敗と、navigator.share が無い環境ではクリップボードへフォールバックし、共有文＋URL をコピーする
+- 一覧（`src/components/BookList.tsx`）の共有ボタンが `shareBook` を呼び、結果が 'copied' のときだけ「共有文をコピーしました」のフィードバックを出す。見た目は App の Undo 表示と同じ Paper に合わせ、数秒で自動的に消す
