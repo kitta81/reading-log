@@ -1,9 +1,25 @@
 import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { Button, Collapse, Group, NativeSelect, Rating, Text, TextInput, Textarea } from '@mantine/core';
+import {
+  Box,
+  Button,
+  Collapse,
+  Group,
+  Image,
+  NativeSelect,
+  Paper,
+  Rating,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  UnstyledButton,
+} from '@mantine/core';
 import type { BookStatus } from '../domain/types';
 import { BOOK_STATUSES } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
+import { useBookSearch } from '../hooks/useBookSearch';
+import type { BookCandidate } from '../lib/googleBooks';
 
 export const EMPTY_BOOK_VALUES: BookFieldValues = {
   title: '',
@@ -12,6 +28,8 @@ export const EMPTY_BOOK_VALUES: BookFieldValues = {
   rating: 0,
   finishedDate: '',
   memo: '',
+  isbn: '',
+  coverUrl: '',
 };
 
 interface BookFormProps {
@@ -38,9 +56,39 @@ export function BookForm({
   const [rating, setRating] = useState(initial.rating);
   const [finishedDate, setFinishedDate] = useState(initial.finishedDate);
   const [memo, setMemo] = useState(initial.memo);
+  // 候補検索で得た書誌情報。手入力欄はなく、候補を選んだときだけ入る
+  const [isbn, setIsbn] = useState(initial.isbn ?? '');
+  const [coverUrl, setCoverUrl] = useState(initial.coverUrl ?? '');
+  // 最後に候補から選んだときのタイトル。タイトルがこれと一致する間は候補を再表示しない。
+  // 編集フォームでは初期タイトルを入れておき、書き換えるまでは候補を出さない
+  const [selectedTitle, setSelectedTitle] = useState<string | null>(
+    initialValues !== undefined ? initialValues.title : null,
+  );
   const [titleError, setTitleError] = useState('');
   // 編集時は入力済みの詳細が見えるよう、最初から開いておく
   const [showDetails, setShowDetails] = useState(initialValues !== undefined);
+
+  const { candidates, isSearching } = useBookSearch(title);
+  const showCandidates = title !== selectedTitle && candidates.length > 0;
+
+  const handleTitleChange = (value: string) => {
+    setTitle(value);
+    if (titleError !== '') setTitleError('');
+    // 候補で選んだ本とタイトルが食い違ったら、紐付いていた書誌情報は破棄する
+    if (value !== selectedTitle) {
+      setIsbn('');
+      setCoverUrl('');
+    }
+  };
+
+  const handleSelectCandidate = (candidate: BookCandidate) => {
+    setTitle(candidate.title);
+    setAuthor(candidate.author);
+    setIsbn(candidate.isbn ?? '');
+    setCoverUrl(candidate.coverUrl ?? '');
+    setSelectedTitle(candidate.title);
+    if (titleError !== '') setTitleError('');
+  };
 
   const hasDetails =
     author !== '' || status !== 'want' || rating > 0 || finishedDate !== '' || memo !== '';
@@ -52,7 +100,7 @@ export function BookForm({
       return;
     }
     setTitleError('');
-    if (onSubmit({ title, author, status, rating, finishedDate, memo })) {
+    if (onSubmit({ title, author, status, rating, finishedDate, memo, isbn, coverUrl })) {
       if (initialValues === undefined) {
         setTitle('');
         setAuthor('');
@@ -60,6 +108,9 @@ export function BookForm({
         setRating(0);
         setFinishedDate('');
         setMemo('');
+        setIsbn('');
+        setCoverUrl('');
+        setSelectedTitle(null);
         inputRef?.current?.focus();
       }
     }
@@ -71,10 +122,7 @@ export function BookForm({
         <TextInput
           ref={inputRef}
           value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            if (titleError !== '') setTitleError('');
-          }}
+          onChange={(e) => handleTitleChange(e.target.value)}
           placeholder="本のタイトルを入力"
           aria-label="タイトル"
           error={titleError !== '' ? titleError : undefined}
@@ -85,11 +133,59 @@ export function BookForm({
           {submitLabel}
         </Button>
         {onCancel !== undefined && (
-          <Button type="button" variant="default" onClick={onCancel} w={{ base: '100%', sm: 'auto' }}>
+          <Button
+            type="button"
+            variant="default"
+            onClick={onCancel}
+            w={{ base: '100%', sm: 'auto' }}
+          >
             キャンセル
           </Button>
         )}
       </Group>
+      {title !== selectedTitle && isSearching && candidates.length === 0 && (
+        <Text size="xs" c="dimmed" mt="xs">
+          本を検索中…
+        </Text>
+      )}
+      {showCandidates && (
+        <Paper withBorder radius="md" mt="xs" p={4} aria-label="本の候補">
+          <Stack gap={0}>
+            {candidates.map((candidate) => (
+              <UnstyledButton
+                key={candidate.id !== '' ? candidate.id : candidate.title}
+                type="button"
+                onClick={() => handleSelectCandidate(candidate)}
+                style={{ width: '100%', padding: 6, borderRadius: 8 }}
+              >
+                <Group gap="sm" wrap="nowrap" align="center">
+                  {candidate.coverUrl !== undefined ? (
+                    <Image
+                      src={candidate.coverUrl}
+                      alt={`${candidate.title} の表紙`}
+                      w={32}
+                      h={46}
+                      fit="contain"
+                    />
+                  ) : (
+                    <Box w={32} h={46} bg="gray.1" style={{ flexShrink: 0 }} />
+                  )}
+                  <Stack gap={0} style={{ minWidth: 0 }}>
+                    <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+                      {candidate.title}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {[candidate.author, candidate.year]
+                        .filter((v) => v !== undefined && v !== '')
+                        .join(' / ')}
+                    </Text>
+                  </Stack>
+                </Group>
+              </UnstyledButton>
+            ))}
+          </Stack>
+        </Paper>
+      )}
       <Button
         type="button"
         variant="subtle"

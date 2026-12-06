@@ -31,7 +31,7 @@
 
 - React + Vite + TypeScript で作った読書記録アプリ。公開先は GitHub Pages（https://kitta81.github.io/reading-log/）
 - UIライブラリは Mantine。独自CSSは持たない方針
-- データはブラウザの localStorage に保存し、スキーマバージョンで管理する（現行 `SCHEMA_VERSION = 1`。v1 が初版のため移行処理はまだない）
+- データはブラウザの localStorage に保存し、スキーマバージョンで管理する（現行 `SCHEMA_VERSION = 2`。v1 からは任意項目の追加のみのため、読み込み時にそのまま取り込み保存時に v2 化する）
 - PWA 対応（vite-plugin-pwa、自動更新）
 - バージョン管理と CHANGELOG 生成は release-please、デプロイは GitHub Actions（Pages の GitHub Actions 方式）で自動
 

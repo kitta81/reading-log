@@ -24,3 +24,7 @@ if (typeof window.ResizeObserver !== 'function') {
   }
   window.ResizeObserver = ResizeObserverStub;
 }
+
+// テストでは外部 API へ実通信しない。fetch は既定で失敗させ、
+// 通信が必要なテストは個別に vi.stubGlobal で差し替える
+globalThis.fetch = () => Promise.reject(new Error('fetch is not stubbed in this test'));

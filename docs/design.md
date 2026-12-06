@@ -8,7 +8,7 @@
 
 - シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/reading-log/`）から配信される
 - 技術構成: React 19 + Vite 6 + TypeScript（strict）。UI ライブラリは Mantine v9 で、独自 CSS は持たない方針
-- データはブラウザの localStorage のみを正とする。バックエンド（Supabase）の接続基盤はあるが未接続で、外部サービスとの通信は行わない（[7. バックエンド](#7-バックエンド未接続) 参照）
+- データはブラウザの localStorage のみを正とする。バックエンド（Supabase）の接続基盤はあるが未接続である（[7. バックエンド](#7-バックエンド未接続) 参照）。外部サービスとの通信は、書誌候補の検索（Google Books / openBD。[10. 書誌検索 API](#10-書誌検索-api) 参照）のみで、これは任意機能であり失敗しても本体の動作には影響しない
 
 ## 2. 主要モジュールと責務
 
@@ -19,16 +19,19 @@
 | `src/domain/types.ts` | `Book` / `BookStatus` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色） |
 | `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換 |
 | `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `todayString` | フォーム入力の保存形式への正規化（読了日の保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計 |
+| `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
+| `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
+| `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
 | `src/lib/supabase.ts` | `isSupabaseConfigured` / `loadSupabaseClient` | Supabase への接続基盤。環境変数による有効化、supabase-js の動的 import、アプリ向けの最小インターフェース（`SupabaseClientLike`）への変換。保存ペイロードの型は `BookStorage`。現時点では未接続 |
 | `src/lib/sentry.ts` | `isSentryConfigured` / `buildSentryOptions` / `initSentry` | Sentry への接続基盤。環境変数（DSN）による有効化、@sentry/react の動的 import と初期化（[8. エラー監視](#8-エラー監視sentry未接続) 参照）。現時点では未接続 |
 | `src/hooks/useBooks.ts` | `useBooks` | 本の一覧・Undo スナップショット・インポート通知の状態管理、localStorage への保存、本への操作（追加・編集・削除・インポート/エクスポート） |
 | `src/hooks/useAuth.ts` | `useAuth` | 認証状態（ユーザー・読み込み中）の管理と、サインイン/アウトの委譲。未設定時は無効 |
 | `src/components/AuthButton.tsx` | `AuthButton` | ヘッダーのログイン/ログアウト部品。表示の出し分けだけを担う。接続情報が未設定の場合は App 側で描画しない |
 | `src/hooks/useViewSettings.ts` | `useViewSettings` | 表示設定（状態フィルタ・検索クエリ・検索欄の開閉・統計表示）の状態管理。Toolbar と表示計算の両方から使うためフックに束ねる |
-| `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する |
+| `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する。タイトル入力に連動する書誌候補の表示と、候補選択による自動入力（タイトル・著者・ISBN・表紙）も担う |
 | `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・検索・統計表示切替、エクスポート/インポート。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
 | `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数） |
-| `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
+| `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。表紙サムネイル（無い本は頭文字のプレースホルダ）を表示する。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
 | `src/App.tsx` | `App` コンポーネント | 組み立て専用。全体にまたがる状態（テーマ、ショートカット一覧の開閉）とキーボードショートカットの抑止フラグだけを持ち、`useBooks`・`useViewSettings` と各コンポーネントを組み合わせる |
 
 - `src/main.tsx`: エントリポイント。Mantine のスタイルを読み込み、`App` を `React.StrictMode` で描画する
@@ -52,8 +55,9 @@
 
 ### スキーマの扱い
 
-- 保存データにはバージョン番号を持たせ、現行は v1（`SCHEMA_VERSION = 1`）。v1 が初版のため移行処理はまだ存在しない。保存形式にはデータ全体の最終更新日時（`updatedAt`）を含める（将来のクラウド同期の競合解決のため）
-- 読み込みとインポートは単一のパース関数 `parseStorageJson` に集約する。形式が不正な要素は個別に除外し、バージョンが一致しないデータは読み込まない
+- 保存データにはバージョン番号を持たせ、現行は v2（`SCHEMA_VERSION = 2`）。保存形式にはデータ全体の最終更新日時（`updatedAt`）を含める（将来のクラウド同期の競合解決のため）
+- v1 → v2 の差分は任意項目（`isbn` / `coverUrl`）の追加のみ。そのため移行は「読み込み時に v1 もそのまま取り込み、次回保存時に v2 形式で書き直す」方式とし、専用の変換処理は持たない。インポートも v1 / v2 の両方を受け付ける
+- 読み込みとインポートは単一のパース関数 `parseStorageJson` に集約する。形式が不正な要素は個別に除外し、対応しないバージョンのデータは読み込まない
 - 形式を変えるときの作法（バージョン引き上げ・移行テスト・入出力の整合）は [AGENTS.md](../AGENTS.md) の「スキーマ変更の作法」に従う
 
 ## 4. テスト構成
@@ -197,3 +201,13 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 - 生成手順と差し替えチェックリストは [docs/template.md](template.md) にまとまっている
 - アプリ名・表示名に連動する機械的な置換は、初期化スクリプト（`scripts/init/run.mjs`）で行った。置換計画と適用のロジックは `scripts/init/init.mjs` の純粋関数に切り出し、単体テストで検証する
 - 接続先（Supabase / Sentry 等）はテンプレート元のプロジェクトを共有せず、アプリごとに新規作成する前提とする（reading-log ではいずれも未接続）
+
+## 10. 書誌検索 API
+
+本の追加・編集を補助する書誌候補の検索は、公開 API への読み取り専用リクエストのみで構成し、アカウント登録や秘密情報は必須としない。
+
+- 候補検索: Google Books API（`src/lib/googleBooks.ts`）。タイトル検索（`intitle:`）で候補を取得し、レスポンスの正規化は純粋関数 `parseGoogleBooksResponse` に切り出して単体テストで検証する。ISBN は ISBN_13 を優先し、表紙 URL は https に置換する
+- 表紙の優先取得: openBD（`src/lib/openBd.ts`）。候補の ISBN をまとめて1リクエストで引き、`summary.cover` がある書誌の表紙で Google Books の表紙を差し替える。openBD は失敗しても例外を投げず、フォールバック（Google Books の表紙）で成立させる
+- 状態管理は `src/hooks/useBookSearch.ts`。300ms のデバウンス、AbortController による中断、結果に検索クエリを持たせて「現在の入力と一致する結果だけを表示する」ことで古い応答の上書きを防ぐ
+- API キーは任意。Google Books はキーなしでも検索できるが、キーなしリクエストは Google 側の共有プロジェクトのクォータで処理されるため、混雑時に 429（クォータ超過）になり候補が出ないことがある。安定させる場合は Google Cloud で API キーを発行し、環境変数 `VITE_GOOGLE_BOOKS_API_KEY`（ビルド時に埋め込まれる公開前提のキー。リポジトリ変数での管理を想定）に設定する
+- 候補検索はプログレッシブエンハンスメントと位置付ける。検索の失敗・オフライン・クォータ超過はいずれも「候補が表示されない」ことに帰着させ、手入力による登録・編集（本体機能）を妨げない。単体テストでは setupTests で fetch を既定で失敗させ、実通信が混入しないようにしている
