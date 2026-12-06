@@ -1,18 +1,31 @@
-import type { Filter, Priority, Repeat, SortKey, TagCount, Task, TaskStats } from './types';
-import { DEFAULT_LIST_ID } from './types';
+import type { Book, BookStats, BookStatus, StatusFilter } from './types';
 
-const PRIORITY_ORDER: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+// フォームの入力値。評価は 0 = 未設定、読了日とメモは空文字 = 未入力として扱う
+export interface BookFieldValues {
+  title: string;
+  author: string;
+  status: BookStatus;
+  rating: number;
+  finishedDate: string;
+  memo: string;
+}
 
-// 繰り返しの次回期限を計算する（基準日がない場合は今日から）
-export function nextDueDate(base: string | undefined, repeat: Repeat, today: string): string {
-  const [y, m, d] = (base ?? today).split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  if (repeat === 'daily') date.setDate(date.getDate() + 1);
-  if (repeat === 'weekly') date.setDate(date.getDate() + 7);
-  if (repeat === 'monthly') date.setMonth(date.getMonth() + 1);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+// 本の保存フィールド（id と createdAt を除く部分）
+export type BookFields = Omit<Book, 'id' | 'createdAt'>;
+
+// フォーム入力を保存形式に整える。空白の除去と、状態に応じた読了日の保持を行う。
+// 任意項目は「未設定なら undefined」で常にキーを持たせる（編集時に旧値を消せるようにするため）
+export function buildBookFields(values: BookFieldValues): BookFields {
+  const memo = values.memo.trim();
+  return {
+    title: values.title.trim(),
+    author: values.author.trim(),
+    status: values.status,
+    rating: values.rating >= 1 && values.rating <= 5 ? values.rating : undefined,
+    finishedDate:
+      values.status === 'finished' && values.finishedDate !== '' ? values.finishedDate : undefined,
+    memo: memo !== '' ? memo : undefined,
+  };
 }
 
 export function todayString(): string {
@@ -22,117 +35,37 @@ export function todayString(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function parseTags(input: string): string[] {
-  return [
-    ...new Set(
-      input
-        .split(/[,、，]/)
-        .map((t) => t.trim())
-        .filter((t) => t !== ''),
-    ),
-  ];
-}
-
-// 検索の一致判定。大文字小文字を区別しない部分一致で、本文・タグ・サブタスクを対象にする
-export function matchesQuery(task: Task, query: string): boolean {
+// 検索の一致判定。大文字小文字を区別しない部分一致で、タイトル・著者・メモを対象にする
+export function matchesQuery(book: Book, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
-  if (task.text.toLowerCase().includes(q)) return true;
-  if ((task.tags ?? []).some((tag) => tag.toLowerCase().includes(q))) return true;
-  return (task.subtasks ?? []).some((s) => s.text.toLowerCase().includes(q));
+  if (book.title.toLowerCase().includes(q)) return true;
+  if (book.author.toLowerCase().includes(q)) return true;
+  return (book.memo ?? '').toLowerCase().includes(q);
 }
 
-// 統計表示用の集計。優先度とタグは未完了タスクのみを対象にする
-export function computeTaskStats(tasks: Task[], today: string, tomorrow: string): TaskStats {
-  const total = tasks.length;
-  const done = tasks.filter((t) => t.done).length;
-  const activeTasks = tasks.filter((t) => !t.done);
-  const byPriority: Record<Priority, number> = { high: 0, medium: 0, low: 0 };
-  let noPriority = 0;
-  let overdue = 0;
-  let dueToday = 0;
-  let dueTomorrow = 0;
-  const tagCounts = new Map<string, number>();
-  for (const t of activeTasks) {
-    if (t.priority) byPriority[t.priority] += 1;
-    else noPriority += 1;
-    if (t.due !== undefined && t.due < today) overdue += 1;
-    if (t.due === today) dueToday += 1;
-    if (t.due === tomorrow) dueTomorrow += 1;
-    for (const tag of t.tags ?? []) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-  }
-  return {
-    total,
-    done,
-    active: activeTasks.length,
-    completionRate: total === 0 ? 0 : Math.round((done / total) * 100),
-    overdue,
-    dueToday,
-    dueTomorrow,
-    byPriority,
-    noPriority,
-    byTag: [...tagCounts.entries()]
-      .map(([tag, count]): TagCount => ({ tag, count }))
-      .sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : 1)),
-  };
-}
-
-export function isOverdue(task: Task, today: string): boolean {
-  return task.due !== undefined && !task.done && task.due < today;
-}
-
-export function isDueToday(task: Task, today: string): boolean {
-  return task.due !== undefined && !task.done && task.due === today;
-}
-
-export function isDueTomorrow(task: Task, tomorrow: string): boolean {
-  return task.due !== undefined && !task.done && task.due === tomorrow;
-}
-
-// 「今日のタスク」: 期限切れを含む、今日以前が期限の未完了タスク
-export function isTodayTask(task: Task, today: string): boolean {
-  return !task.done && task.due !== undefined && task.due <= today;
-}
-
-export interface TaskFilterCriteria {
-  activeListId: string;
-  todayOnly: boolean;
-  filter: Filter;
+export interface BookFilterCriteria {
+  status: StatusFilter;
   query: string;
-  tagFilter: string;
-  today: string;
 }
 
-// 表示用の一覧を作る絞り込み（並び替えは含まない）。手動並び替えの対象判定にも同じ条件を使う
-export function filterTasks(tasks: Task[], criteria: TaskFilterCriteria): Task[] {
-  const { activeListId, todayOnly, filter, query, tagFilter, today } = criteria;
-  return tasks
-    .filter((t) => activeListId === 'all' || (t.listId ?? DEFAULT_LIST_ID) === activeListId)
-    .filter((t) => !todayOnly || isTodayTask(t, today))
-    .filter((t) => {
-      if (filter === 'active') return !t.done;
-      if (filter === 'done') return t.done;
-      return true;
-    })
-    .filter((t) => matchesQuery(t, query))
-    .filter((t) => tagFilter === '' || (t.tags ?? []).includes(tagFilter));
+// 表示用の一覧を作る絞り込み。並びは登録の新しい順（createdAt の降順）で固定する
+export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[] {
+  return books
+    .filter((b) => criteria.status === 'all' || b.status === criteria.status)
+    .filter((b) => matchesQuery(b, criteria.query))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 }
 
-// 並び替えの比較。ピン留めしたタスクは並び順によらず先頭側に表示する
-export function compareTasks(a: Task, b: Task, sort: SortKey): number {
-  const pinDiff = Number(b.pinned ?? false) - Number(a.pinned ?? false);
-  if (pinDiff !== 0) return pinDiff;
-  if (sort === 'manual') return 0;
-  if (sort === 'due') {
-    if (a.due === undefined && b.due === undefined) return 0;
-    if (a.due === undefined) return 1;
-    if (b.due === undefined) return -1;
-    return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+// 統計表示用の集計。今年の読了数は「読了」状態で読了日が今年の本だけを数える
+export function computeBookStats(books: Book[], year: number): BookStats {
+  const byStatus: Record<BookStatus, number> = { want: 0, reading: 0, finished: 0 };
+  let finishedThisYear = 0;
+  for (const b of books) {
+    byStatus[b.status] += 1;
+    if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
+      finishedThisYear += 1;
+    }
   }
-  if (sort === 'priority') {
-    const pa = a.priority === undefined ? 3 : PRIORITY_ORDER[a.priority];
-    const pb = b.priority === undefined ? 3 : PRIORITY_ORDER[b.priority];
-    return pa - pb;
-  }
-  return 0;
+  return { total: books.length, byStatus, finishedThisYear };
 }

@@ -179,6 +179,18 @@ describe('useBooks', () => {
     expect(result.current.books[0].title).toBe('読みたい本');
   });
 
+  it('importBooks で読み込み自体に失敗したファイルも形式エラーになる', async () => {
+    const { result } = renderHook(() => useBooks());
+    const brokenFile = {
+      text: () => Promise.reject(new Error('read failed')),
+    } as unknown as File;
+    await act(async () => {
+      await result.current.importBooks(brokenFile);
+    });
+    expect(result.current.importError).toBe('ファイルの形式が正しくありません');
+    expect(result.current.books).toHaveLength(0);
+  });
+
   it('exportBooks は JSON ファイルのダウンロードを開始する', () => {
     const createObjectURL = vi.fn(() => 'blob:mock');
     const revokeObjectURL = vi.fn();

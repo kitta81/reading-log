@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildBookFields, computeBookStats, filterBooks, matchesQuery, todayString } from './logic';
-import type { Book } from './types';
+import { statusLabel } from './types';
+import type { Book, BookStatus } from './types';
 
 function book(partial: Partial<Book>): Book {
   return {
@@ -161,5 +162,17 @@ describe('computeBookStats', () => {
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
     });
+  });
+});
+
+describe('statusLabel', () => {
+  it('状態に対応するラベルを返す', () => {
+    expect(statusLabel('want')).toBe('読みたい');
+    expect(statusLabel('reading')).toBe('読書中');
+    expect(statusLabel('finished')).toBe('読了');
+  });
+
+  it('未知の状態ではそのまま返す', () => {
+    expect(statusLabel('unknown' as BookStatus)).toBe('unknown');
   });
 });

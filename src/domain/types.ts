@@ -1,92 +1,55 @@
-export type Priority = 'high' | 'medium' | 'low';
+export type BookStatus = 'want' | 'reading' | 'finished';
 
-export const PRIORITIES: { key: Priority; label: string }[] = [
-  { key: 'high', label: '高' },
-  { key: 'medium', label: '中' },
-  { key: 'low', label: '低' },
+export const BOOK_STATUSES: { key: BookStatus; label: string }[] = [
+  { key: 'want', label: '読みたい' },
+  { key: 'reading', label: '読書中' },
+  { key: 'finished', label: '読了' },
 ];
 
-export const PRIORITY_COLORS: Record<Priority, string> = {
-  high: 'red',
-  medium: 'yellow',
-  low: 'blue',
+export const STATUS_COLORS: Record<BookStatus, string> = {
+  want: 'gray',
+  reading: 'blue',
+  finished: 'green',
 };
 
-export type Repeat = 'daily' | 'weekly' | 'monthly';
+export function statusLabel(status: BookStatus): string {
+  return BOOK_STATUSES.find((s) => s.key === status)?.label ?? status;
+}
 
-export const REPEATS: { key: Repeat; label: string }[] = [
-  { key: 'daily', label: '毎日' },
-  { key: 'weekly', label: '毎週' },
-  { key: 'monthly', label: '毎月' },
-];
-
-export interface Subtask {
+export interface Book {
   id: string;
-  text: string;
-  done: boolean;
+  title: string;
+  author: string;
+  status: BookStatus;
+  // 評価（★1〜5）。未設定は undefined
+  rating?: number;
+  // 読了日（YYYY-MM-DD）。状態が「読了」のときだけ保持する
+  finishedDate?: string;
+  // 一言感想メモ
+  memo?: string;
+  // 登録日時（ISO 8601）。一覧の並び順（新しい順）に使う
+  createdAt: string;
 }
 
-export interface TaskList {
-  id: string;
-  name: string;
-}
-
-export const DEFAULT_LIST_ID = 'inbox';
-export const DEFAULT_LIST_NAME = 'デフォルト';
-
-export function defaultLists(): TaskList[] {
-  return [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME }];
-}
-
-export interface Task {
-  id: string;
-  text: string;
-  done: boolean;
-  due?: string;
-  priority?: Priority;
-  tags?: string[];
-  repeat?: Repeat;
-  subtasks?: Subtask[];
-  // 所属リスト。undefined はデフォルトリストを表す
-  listId?: string;
-  pinned?: boolean;
-}
-
-export type Filter = 'all' | 'active' | 'done';
-
-export type SortKey = 'manual' | 'due' | 'priority';
+export type StatusFilter = 'all' | BookStatus;
 
 export type Theme = 'light' | 'dark';
 
-export interface TaskStorage {
+export interface BookStorage {
   version: number;
-  tasks: Task[];
-  lists?: TaskList[];
-  // データ全体の最終更新日時（ISO 8601）。v5 で追加。クラウド同期の競合解決に使う
+  books: Book[];
+  // データ全体の最終更新日時（ISO 8601）。将来のクラウド同期の競合解決に使う
   updatedAt?: string;
 }
 
 export interface StorageData {
-  tasks: Task[];
-  lists: TaskList[];
-  // 最終更新日時。旧形式や日時が記録されていないデータでは null（不明）
+  books: Book[];
+  // 最終更新日時。記録されていないデータでは null（不明）
   updatedAt: string | null;
 }
 
-export interface TagCount {
-  tag: string;
-  count: number;
-}
-
-export interface TaskStats {
+export interface BookStats {
   total: number;
-  done: number;
-  active: number;
-  completionRate: number;
-  overdue: number;
-  dueToday: number;
-  dueTomorrow: number;
-  byPriority: Record<Priority, number>;
-  noPriority: number;
-  byTag: TagCount[];
+  byStatus: Record<BookStatus, number>;
+  finishedThisYear: number;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { TaskStorage } from '../domain/types';
+import type { BookStorage } from '../domain/types';
 
 const { createClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn() }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: createClientMock }));
@@ -191,7 +191,7 @@ describe('Supabase クライアント基盤', () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
     const { client, state } = fakeSdkClient();
-    const data: TaskStorage = { version: 5, tasks: [], lists: [], updatedAt: '2026-12-01T00:00:00.000Z' };
+    const data: BookStorage = { version: 1, books: [], updatedAt: '2026-12-01T00:00:00.000Z' };
     state.row = { schema_version: 5, data, updated_at: '2026-12-01T00:00:00.000Z' };
     createClientMock.mockReturnValue(client);
     const mod = await import('./supabase');
@@ -212,7 +212,7 @@ describe('Supabase クライアント基盤', () => {
     createClientMock.mockReturnValue(client);
     const mod = await import('./supabase');
     const loaded = await mod.loadSupabaseClient();
-    const data: TaskStorage = { version: 5, tasks: [], lists: [] };
+    const data: BookStorage = { version: 1, books: [] };
     await loaded?.upsertUserData('user-1', {
       schemaVersion: 5,
       data,

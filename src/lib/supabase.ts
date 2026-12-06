@@ -1,4 +1,4 @@
-import type { TaskStorage } from '../domain/types';
+import type { BookStorage } from '../domain/types';
 
 // Supabase への接続基盤。接続情報（URL と公開キー）は環境変数で注入し、
 // 未設定ならログイン機能自体を無効化する（現行のゲスト動作のまま）。
@@ -11,7 +11,7 @@ export interface AuthUser {
 
 export interface UserDataRow {
   schemaVersion: number;
-  data: TaskStorage;
+  data: BookStorage;
   updatedAt: string;
 }
 
@@ -37,7 +37,7 @@ interface SdkSession {
 
 interface SdkUserDataRow {
   schema_version: number;
-  data: TaskStorage;
+  data: BookStorage;
   updated_at: string;
 }
 

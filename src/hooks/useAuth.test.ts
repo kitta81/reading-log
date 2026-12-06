@@ -133,4 +133,36 @@ describe('useAuth', () => {
       }),
     ).resolves.not.toThrow();
   });
+
+  it('未設定でも signIn / signOut を呼んで例外にならない', async () => {
+    isConfiguredMock.mockReturnValue(false);
+    loadClientMock.mockResolvedValue(null);
+    const { result } = renderHook(() => useAuth());
+    await expect(
+      act(async () => {
+        await result.current.signIn();
+      }),
+    ).resolves.not.toThrow();
+    await expect(
+      act(async () => {
+        await result.current.signOut();
+      }),
+    ).resolves.not.toThrow();
+  });
+
+  it('signOut の失敗は例外として伝播しない', async () => {
+    isConfiguredMock.mockReturnValue(true);
+    const client = fakeClient(testUser);
+    client.signOut = vi.fn(async () => {
+      throw new Error('signout failed');
+    });
+    loadClientMock.mockResolvedValue(client);
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.user).toEqual(testUser));
+    await expect(
+      act(async () => {
+        await result.current.signOut();
+      }),
+    ).resolves.not.toThrow();
+  });
 });
