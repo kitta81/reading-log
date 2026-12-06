@@ -27,6 +27,10 @@ export interface Book {
   finishedDate?: string;
   // 一言感想メモ
   memo?: string;
+  // ISBN（13桁）。候補検索で選んだ場合のみ保持する
+  isbn?: string;
+  // 表紙画像の URL。候補検索で取得できた場合のみ保持する
+  coverUrl?: string;
   // 登録日時（ISO 8601）。一覧の並び順（新しい順）に使う
   createdAt: string;
 }

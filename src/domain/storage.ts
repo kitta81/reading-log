@@ -3,7 +3,7 @@ import type { Book, BookStorage, StorageData, Theme } from './types';
 export const STORAGE_KEY = 'reading-log-books';
 export const THEME_KEY = 'reading-log-theme';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 // 更新日時の検証。日時として解釈できる文字列ならそのまま、そうでなければ null（不明）
 function parseUpdatedAt(value: unknown): string | null {
@@ -30,6 +30,8 @@ function isBook(value: unknown): value is Book {
   }
   if (v.finishedDate !== undefined && typeof v.finishedDate !== 'string') return false;
   if (v.memo !== undefined && typeof v.memo !== 'string') return false;
+  if (v.isbn !== undefined && typeof v.isbn !== 'string') return false;
+  if (v.coverUrl !== undefined && typeof v.coverUrl !== 'string') return false;
   if (typeof v.createdAt !== 'string') return false;
   return true;
 }
@@ -52,7 +54,9 @@ export function parseStorageJson(raw: string): StorageData | null {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed === 'object' && parsed !== null) {
       const data = parsed as Partial<BookStorage>;
-      if (data.version === SCHEMA_VERSION && Array.isArray(data.books)) {
+      // v1 は v2 との差分が任意項目（isbn / coverUrl）の追加だけのため、そのまま読み込める。
+      // 読み込んだデータは次回保存時に v2 形式で書き直される（移行）
+      if ((data.version === SCHEMA_VERSION || data.version === 1) && Array.isArray(data.books)) {
         return {
           books: (data.books as unknown[]).filter(isBook),
           updatedAt: parseUpdatedAt(data.updatedAt),

@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { STORAGE_KEY } from './domain/storage';
@@ -36,7 +36,9 @@ describe('App', () => {
   it('本を追加すると一覧と件数に反映される', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByText('本が登録されていません。上のフォームから追加してください。')).toBeVisible();
+    expect(
+      screen.getByText('本が登録されていません。上のフォームから追加してください。'),
+    ).toBeVisible();
 
     await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
     await user.click(screen.getByRole('button', { name: /^追加$/ }));
@@ -311,5 +313,219 @@ describe('App', () => {
     const invalid = new File(['{"version": 42}'], 'books.json', { type: 'application/json' });
     await user.upload(fileInput as HTMLInputElement, invalid);
     expect(await screen.findByText('ファイルの形式が正しくありません')).toBeVisible();
+  });
+
+  describe('候補検索と表紙', () => {
+    const openBdCover = 'https://cover.openbd.jp/9784101010016.jpg';
+    const googleFixture = {
+      items: [
+        {
+          id: 'vol-1',
+          volumeInfo: {
+            title: '坊っちゃん',
+            authors: ['夏目漱石'],
+            publishedDate: '1950-01-01',
+            industryIdentifiers: [{ type: 'ISBN_13', identifier: '9784101010016' }],
+            imageLinks: { thumbnail: 'http://books.google.com/thumb.jpg' },
+          },
+        },
+      ],
+    };
+
+    // Google Books と openBD への通信を再現する fetch スタブ
+    const stubBookApis = () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: unknown) => {
+          const url = String(input);
+          const host = (() => {
+            try {
+              return new URL(url).hostname;
+            } catch {
+              return '';
+            }
+          })();
+          if (host === 'www.googleapis.com') {
+            return { ok: true, json: async () => googleFixture };
+          }
+          if (host === 'api.openbd.jp') {
+            return {
+              ok: true,
+              json: async () => [{ summary: { isbn: '9784101010016', cover: openBdCover } }],
+            };
+          }
+          throw new Error(`unexpected fetch: ${url}`);
+        }),
+      );
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('タイトル入力で候補が表示され、選ぶと著者まで入力されて表紙付きで保存される', async () => {
+      stubBookApis();
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
+      const candidate = await screen.findByRole('button', { name: /夏目漱石/ });
+      // 候補には表紙サムネイルと出版年も表示される
+      expect(within(candidate).getByAltText('坊っちゃん の表紙')).toHaveAttribute(
+        'src',
+        openBdCover,
+      );
+      expect(within(candidate).getByText(/1950/)).toBeVisible();
+
+      await user.click(candidate);
+      // 候補リストは閉じ、著者が自動入力される
+      expect(screen.queryByRole('button', { name: /夏目漱石/ })).not.toBeInTheDocument();
+      expect(screen.getByLabelText('著者')).toHaveValue('夏目漱石');
+
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+      expect(savedBooks()[0]).toMatchObject({ isbn: '9784101010016', coverUrl: openBdCover });
+      // 一覧にも表紙が表示される（openBD の表紙が Google の表紙より優先される）
+      expect(screen.getByAltText('坊っちゃん の表紙')).toHaveAttribute('src', openBdCover);
+    });
+
+    it('編集フォームでも候補から選んで表紙を付けられる', async () => {
+      stubBookApis();
+      const user = userEvent.setup();
+      render(<App />);
+      await user.type(screen.getByLabelText('タイトル'), '編集前の本');
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+
+      await user.click(screen.getByRole('button', { name: '編集前の本 を編集' }));
+      const titleInputs = screen.getAllByLabelText('タイトル');
+      const editTitle = titleInputs[titleInputs.length - 1];
+      await user.clear(editTitle);
+      await user.type(editTitle, '坊っちゃん');
+      await user.click(await screen.findByRole('button', { name: /夏目漱石/ }));
+      await user.click(screen.getByRole('button', { name: /^保存$/ }));
+
+      expect(savedBooks()[0]).toMatchObject({
+        title: '坊っちゃん',
+        author: '夏目漱石',
+        isbn: '9784101010016',
+        coverUrl: openBdCover,
+      });
+    });
+
+    it('検索 API が失敗しても、候補が出ないだけで手入力で追加できる', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          throw new Error('offline');
+        }),
+      );
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '手で入れる本');
+      // デバウンスと検索失敗が終わるまで待つ
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      });
+      expect(screen.queryByRole('button', { name: /夏目漱石/ })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+      expect(savedBooks()).toHaveLength(1);
+      expect(savedBooks()[0].title).toBe('手で入れる本');
+      expect(savedBooks()[0].coverUrl).toBeUndefined();
+    });
+
+    it('表紙が無い本はプレースホルダが表示され、表紙がある本は画像が表示される', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          version: 2,
+          books: [
+            {
+              id: 'p1',
+              title: '表紙なしの本',
+              author: '',
+              status: 'want',
+              createdAt: '2026-01-01T00:00:00.000Z',
+            },
+            {
+              id: 'p2',
+              title: '表紙ありの本',
+              author: '',
+              status: 'want',
+              coverUrl: openBdCover,
+              createdAt: '2026-01-02T00:00:00.000Z',
+            },
+          ],
+        }),
+      );
+      render(<App />);
+      expect(screen.getByLabelText('表紙なし')).toBeVisible();
+      expect(screen.getByAltText('表紙ありの本 の表紙')).toHaveAttribute('src', openBdCover);
+    });
+
+    it('表紙・著者・出版年が無い候補でも、選んでそのまま保存できる', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: unknown) => {
+          const url = String(input);
+          const host = (() => {
+            try {
+              return new URL(url).hostname;
+            } catch {
+              return '';
+            }
+          })();
+          if (host === 'www.googleapis.com') {
+            return {
+              ok: true,
+              json: async () => ({
+                items: [{ id: 'vol-x', volumeInfo: { title: '情報の少ない本' } }],
+              }),
+            };
+          }
+          throw new Error(`unexpected fetch: ${url}`);
+        }),
+      );
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '情報の少ない本');
+      const candidate = await screen.findByRole('button', { name: /情報の少ない本/ });
+      // 表紙が無い候補には画像が出ない
+      expect(within(candidate).queryByRole('img')).not.toBeInTheDocument();
+      await user.click(candidate);
+
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+      expect(savedBooks()[0].title).toBe('情報の少ない本');
+      expect(savedBooks()[0].isbn).toBeUndefined();
+      expect(savedBooks()[0].coverUrl).toBeUndefined();
+    });
+
+    it('検索が終わるまでは「本を検索中…」と表示される', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise(() => undefined)),
+      );
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '検索中の本');
+      expect(await screen.findByText('本を検索中…')).toBeVisible();
+    });
+
+    it('候補を選んだ後にタイトルを書き換えると、ISBN と表紙は破棄される', async () => {
+      stubBookApis();
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
+      await user.click(await screen.findByRole('button', { name: /夏目漱石/ }));
+      await user.type(screen.getByLabelText('タイトル'), '（改題）');
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+
+      expect(savedBooks()[0].title).toBe('坊っちゃん（改題）');
+      expect(savedBooks()[0].isbn).toBeUndefined();
+      expect(savedBooks()[0].coverUrl).toBeUndefined();
+    });
   });
 });

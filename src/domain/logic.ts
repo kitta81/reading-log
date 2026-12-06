@@ -1,6 +1,7 @@
 import type { Book, BookStats, BookStatus, StatusFilter } from './types';
 
-// フォームの入力値。評価は 0 = 未設定、読了日とメモは空文字 = 未入力として扱う
+// フォームの入力値。評価は 0 = 未設定、読了日とメモは空文字 = 未入力として扱う。
+// isbn / coverUrl は候補検索で選んだときだけ入る値で、手入力欄はない
 export interface BookFieldValues {
   title: string;
   author: string;
@@ -8,6 +9,8 @@ export interface BookFieldValues {
   rating: number;
   finishedDate: string;
   memo: string;
+  isbn?: string;
+  coverUrl?: string;
 }
 
 // 本の保存フィールド（id と createdAt を除く部分）
@@ -17,6 +20,8 @@ export type BookFields = Omit<Book, 'id' | 'createdAt'>;
 // 任意項目は「未設定なら undefined」で常にキーを持たせる（編集時に旧値を消せるようにするため）
 export function buildBookFields(values: BookFieldValues): BookFields {
   const memo = values.memo.trim();
+  const isbn = (values.isbn ?? '').trim();
+  const coverUrl = (values.coverUrl ?? '').trim();
   return {
     title: values.title.trim(),
     author: values.author.trim(),
@@ -25,6 +30,8 @@ export function buildBookFields(values: BookFieldValues): BookFields {
     finishedDate:
       values.status === 'finished' && values.finishedDate !== '' ? values.finishedDate : undefined,
     memo: memo !== '' ? memo : undefined,
+    isbn: isbn !== '' ? isbn : undefined,
+    coverUrl: coverUrl !== '' ? coverUrl : undefined,
   };
 }
 

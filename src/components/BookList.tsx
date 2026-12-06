@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Badge, Button, Group, Paper, Rating, Stack, Text } from '@mantine/core';
+import { Badge, Box, Button, Group, Image, Paper, Rating, Stack, Text } from '@mantine/core';
 import type { Book } from '../domain/types';
 import { STATUS_COLORS, statusLabel } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
@@ -56,6 +56,8 @@ export function BookList({
                 rating: book.rating ?? 0,
                 finishedDate: book.finishedDate ?? '',
                 memo: book.memo ?? '',
+                isbn: book.isbn ?? '',
+                coverUrl: book.coverUrl ?? '',
               }}
               submitLabel="保存"
               onSubmit={(values) => {
@@ -69,7 +71,37 @@ export function BookList({
         ) : (
           <Paper key={book.id} withBorder p="sm" radius="md">
             <Group justify="space-between" align="flex-start" wrap="nowrap">
-              <Stack gap={4} style={{ minWidth: 0 }}>
+              {book.coverUrl !== undefined ? (
+                <Image
+                  src={book.coverUrl}
+                  alt={`${book.title} の表紙`}
+                  w={44}
+                  h={62}
+                  fit="contain"
+                  radius="sm"
+                  style={{ flexShrink: 0 }}
+                />
+              ) : (
+                <Box
+                  role="img"
+                  aria-label="表紙なし"
+                  w={44}
+                  h={62}
+                  bg="gray.1"
+                  style={{
+                    flexShrink: 0,
+                    borderRadius: 4,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text size="lg" c="dimmed" fw={600}>
+                    {book.title.charAt(0)}
+                  </Text>
+                </Box>
+              )}
+              <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
                 <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
                   {book.title}
                 </Text>

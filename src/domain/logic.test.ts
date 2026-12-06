@@ -81,6 +81,47 @@ describe('buildBookFields', () => {
     });
     expect(reading.finishedDate).toBeUndefined();
   });
+
+  it('候補から得た ISBN と表紙 URL を保持し、ISBN の前後の空白を取り除く', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+      isbn: '  9784101010016 ',
+      coverUrl: 'https://cover.openbd.jp/9784101010016.jpg',
+    });
+    expect(fields.isbn).toBe('9784101010016');
+    expect(fields.coverUrl).toBe('https://cover.openbd.jp/9784101010016.jpg');
+  });
+
+  it('ISBN と表紙 URL が未設定（空文字・未指定）なら undefined にする', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+      isbn: '  ',
+      coverUrl: '',
+    });
+    expect(fields.isbn).toBeUndefined();
+    expect(fields.coverUrl).toBeUndefined();
+
+    const withoutOptionals = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+    });
+    expect(withoutOptionals.isbn).toBeUndefined();
+    expect(withoutOptionals.coverUrl).toBeUndefined();
+  });
 });
 
 describe('matchesQuery', () => {
@@ -112,6 +153,13 @@ describe('filterBooks', () => {
   it('状態が all のときは全件を新しい順に返す', () => {
     const result = filterBooks(books, { status: 'all', query: '' });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('登録日時が同じ本は元の並びを保つ', () => {
+    const sameTime = '2026-02-01T00:00:00.000Z';
+    const tied = [book({ id: 'x', createdAt: sameTime }), book({ id: 'y', createdAt: sameTime })];
+    const result = filterBooks(tied, { status: 'all', query: '' });
+    expect(result.map((b) => b.id)).toEqual(['x', 'y']);
   });
 
   it('状態で絞り込む', () => {
