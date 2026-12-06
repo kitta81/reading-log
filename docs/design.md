@@ -225,4 +225,9 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 | --- | --- |
 | openBD（cover.openbd.jp） | 200 OK、`Access-Control-Allow-Origin: *` あり。fetch で取得可能 |
 | Google Books（books.google.com） | 200 OK（image/jpeg）だが `Access-Control-Allow-Origin` ヘッダなし。fetch では CORS で読めない |
+
+- 表紙プロキシ: 直接取得できない配信元（Google Books 等）向けに、サーバー側で画像を中継するプロキシを用意し、直接取得に失敗したときに限りプロキシ経由で再取得を試みる（`fetchCoverFileViaProxy`）。プロキシも失敗した場合は従来どおりテキストのみの共有にフォールバックする
+  - 実体は Supabase Edge Function `cover-proxy`。**このアプリ専用のプロジェクトではなく、todo-app の Supabase プロジェクト（ref: wydjzkcbngpbzndxroqt）側にデプロイされている**（小さな中継関数のため既存プロジェクトを共用している。将来このアプリ用に Supabase プロジェクトを作る場合は、関数の移設と接続情報の差し替えが必要）
+  - 呼び出しは `GET <プロキシURL>?url=<URLエンコードした表紙URL>` で、JWT 検証がオンのためヘッダに `apikey: <anon key>` と `Authorization: Bearer <anon key>` を付ける。プロキシ側は許可ホストを Google Books 系（books.google.com 等）に限定し、それ以外は 403 を返す
+  - 接続情報は環境変数 `VITE_COVER_PROXY_URL` / `VITE_COVER_PROXY_KEY`（anon キー。公開前提の値のため GitHub リポジトリ変数で管理し、本番デプロイのビルドにだけ渡す）。どちらかでも未設定ならプロキシは使わず、従来どおり直接取得のみになる
 - 一覧（`src/components/BookList.tsx`）の共有ボタンが `shareBook` を呼び、結果が 'copied' のときだけ「共有文をコピーしました」のフィードバックを出す。見た目は App の Undo 表示と同じ Paper に合わせ、数秒で自動的に消す
