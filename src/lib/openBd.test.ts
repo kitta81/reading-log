@@ -50,14 +50,17 @@ describe('parseOpenBdResponse', () => {
 
 describe('fetchOpenBdCovers', () => {
   it('複数 ISBN を1回のリクエストで取得する', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => openBdFixture }));
+    let requestedUrl = '';
+    const fetchMock = vi.fn(async (input: unknown) => {
+      requestedUrl = String(input);
+      return { ok: true, json: async () => openBdFixture };
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const covers = await fetchOpenBdCovers(['9784022648716', '9784101010016']);
     expect(covers.get('9784101010016')).toBe('https://cover.openbd.jp/9784101010016.jpg');
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toContain('https://api.openbd.jp/v1/get');
-    expect(url).toContain('isbn=9784022648716,9784101010016');
+    expect(requestedUrl).toContain('https://api.openbd.jp/v1/get');
+    expect(requestedUrl).toContain('isbn=9784022648716,9784101010016');
   });
 
   it('ISBN が無ければリクエストしない', async () => {

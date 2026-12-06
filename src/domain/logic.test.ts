@@ -155,6 +155,13 @@ describe('filterBooks', () => {
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
+  it('登録日時が同じ本は元の並びを保つ', () => {
+    const sameTime = '2026-02-01T00:00:00.000Z';
+    const tied = [book({ id: 'x', createdAt: sameTime }), book({ id: 'y', createdAt: sameTime })];
+    const result = filterBooks(tied, { status: 'all', query: '' });
+    expect(result.map((b) => b.id)).toEqual(['x', 'y']);
+  });
+
   it('状態で絞り込む', () => {
     const result = filterBooks(books, { status: 'reading', query: '' });
     expect(result.map((b) => b.id)).toEqual(['b']);

@@ -39,6 +39,7 @@ const googleBooksFixture = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('parseGoogleBooksResponse', () => {
@@ -109,24 +110,28 @@ describe('parseGoogleBooksResponse', () => {
     expect(parseGoogleBooksResponse({})).toEqual([]);
     expect(parseGoogleBooksResponse({ items: 'x' })).toEqual([]);
     expect(
-      parseGoogleBooksResponse({ items: [{ id: 'x', volumeInfo: {} }, { volumeInfo: { title: '本' } }] }),
-    ).toEqual([{ id: '', title: '本', author: '', year: undefined, isbn: undefined, coverUrl: undefined }]);
+      parseGoogleBooksResponse({
+        items: [{ id: 'x', volumeInfo: {} }, { volumeInfo: { title: '本' } }],
+      }),
+    ).toEqual([
+      { id: '', title: '本', author: '', year: undefined, isbn: undefined, coverUrl: undefined },
+    ]);
   });
 });
 
 describe('searchGoogleBooks', () => {
   it('タイトル検索の URL で取得し、正規化した候補を返す', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => googleBooksFixture,
-    }));
+    let requestedUrl = '';
+    const fetchMock = vi.fn(async (input: unknown) => {
+      requestedUrl = String(input);
+      return { ok: true, json: async () => googleBooksFixture };
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const candidates = await searchGoogleBooks('坊っちゃん');
     expect(candidates).toHaveLength(2);
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toContain('https://www.googleapis.com/books/v1/volumes');
-    expect(url).toContain(encodeURIComponent('intitle:坊っちゃん'));
+    expect(requestedUrl).toContain('https://www.googleapis.com/books/v1/volumes');
+    expect(requestedUrl).toContain(encodeURIComponent('intitle:坊っちゃん'));
   });
 
   it('HTTP エラー（429 等）のときは空の候補を返す', async () => {
@@ -145,5 +150,33 @@ describe('searchGoogleBooks', () => {
       }),
     );
     await expect(searchGoogleBooks('坊っちゃん')).rejects.toThrow('offline');
+  });
+
+  it('API キーが環境変数にあれば key パラメータを付ける', async () => {
+    vi.stubEnv('VITE_GOOGLE_BOOKS_API_KEY', 'test-api-key');
+    let requestedUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        requestedUrl = String(input);
+        return { ok: true, json: async () => ({ items: [] }) };
+      }),
+    );
+    await searchGoogleBooks('坊っちゃん');
+    expect(requestedUrl).toContain('key=test-api-key');
+  });
+
+  it('API キーが空文字なら key パラメータを付けない', async () => {
+    vi.stubEnv('VITE_GOOGLE_BOOKS_API_KEY', '');
+    let requestedUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        requestedUrl = String(input);
+        return { ok: true, json: async () => ({ items: [] }) };
+      }),
+    );
+    await searchGoogleBooks('坊っちゃん');
+    expect(requestedUrl).not.toContain('key=');
   });
 });

@@ -25,7 +25,7 @@ describe('useBooks', () => {
     expect(result.current.importError).toBeNull();
   });
 
-  it('addBook で追加され、localStorage に v1 形式で保存される', () => {
+  it('addBook で追加され、localStorage に v2 形式で保存される', () => {
     const { result } = renderHook(() => useBooks());
     let added = false;
     act(() => {
@@ -42,7 +42,7 @@ describe('useBooks', () => {
       version: number;
       books: { title: string }[];
     };
-    expect(saved.version).toBe(1);
+    expect(saved.version).toBe(2);
     expect(saved.books[0].title).toBe('読みたい本');
   });
 

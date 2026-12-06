@@ -36,7 +36,9 @@ describe('App', () => {
   it('本を追加すると一覧と件数に反映される', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByText('本が登録されていません。上のフォームから追加してください。')).toBeVisible();
+    expect(
+      screen.getByText('本が登録されていません。上のフォームから追加してください。'),
+    ).toBeVisible();
 
     await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
     await user.click(screen.getByRole('button', { name: /^追加$/ }));
@@ -452,6 +454,64 @@ describe('App', () => {
       render(<App />);
       expect(screen.getByLabelText('表紙なし')).toBeVisible();
       expect(screen.getByAltText('表紙ありの本 の表紙')).toHaveAttribute('src', openBdCover);
+    });
+
+    it('表紙・著者・出版年が無い候補でも、選んでそのまま保存できる', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: unknown) => {
+          const url = String(input);
+          if (url.includes('googleapis.com')) {
+            return {
+              ok: true,
+              json: async () => ({
+                items: [{ id: 'vol-x', volumeInfo: { title: '情報の少ない本' } }],
+              }),
+            };
+          }
+          throw new Error(`unexpected fetch: ${url}`);
+        }),
+      );
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '情報の少ない本');
+      const candidate = await screen.findByRole('button', { name: /情報の少ない本/ });
+      // 表紙が無い候補には画像が出ない
+      expect(within(candidate).queryByRole('img')).not.toBeInTheDocument();
+      await user.click(candidate);
+
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+      expect(savedBooks()[0].title).toBe('情報の少ない本');
+      expect(savedBooks()[0].isbn).toBeUndefined();
+      expect(savedBooks()[0].coverUrl).toBeUndefined();
+    });
+
+    it('検索が終わるまでは「本を検索中…」と表示される', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise(() => undefined)),
+      );
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '検索中の本');
+      expect(await screen.findByText('本を検索中…')).toBeVisible();
+    });
+
+    it('候補を選んだ後にタイトルを書き換えると、ISBN と表紙は破棄される', async () => {
+      stubBookApis();
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
+      await user.click(await screen.findByRole('button', { name: /夏目漱石/ }));
+      await user.type(screen.getByLabelText('タイトル'), '（改題）');
+      await user.click(screen.getByRole('button', { name: /^追加$/ }));
+
+      expect(savedBooks()[0].title).toBe('坊っちゃん（改題）');
+      expect(savedBooks()[0].isbn).toBeUndefined();
+      expect(savedBooks()[0].coverUrl).toBeUndefined();
     });
   });
 });

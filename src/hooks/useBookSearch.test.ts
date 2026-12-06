@@ -102,9 +102,7 @@ describe('useBookSearch', () => {
       vi.advanceTimersByTime(300);
     });
     expect(coversMock).toHaveBeenCalledWith(['9784101010016'], expect.anything());
-    expect(result.current.candidates[0].coverUrl).toBe(
-      'https://cover.openbd.jp/9784101010016.jpg',
-    );
+    expect(result.current.candidates[0].coverUrl).toBe('https://cover.openbd.jp/9784101010016.jpg');
   });
 
   it('検索が失敗しても例外にならず、候補は空になる', async () => {
@@ -157,5 +155,34 @@ describe('useBookSearch', () => {
 
     rerender({ q: '' });
     expect(result.current.candidates).toEqual([]);
+  });
+
+  it('古い検索の失敗が、新しい検索の結果を消さない', async () => {
+    let rejectFirst: (e: Error) => void = () => undefined;
+    searchMock.mockImplementationOnce(
+      () =>
+        new Promise<BookCandidate[]>((_resolve, reject) => {
+          rejectFirst = reject;
+        }),
+    );
+    searchMock.mockResolvedValueOnce([candidateB]);
+    const { result, rerender } = renderHook(({ q }) => useBookSearch(q), {
+      initialProps: { q: '坊' },
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+
+    rerender({ q: '坊っちゃん' });
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(result.current.candidates).toEqual([candidateB]);
+
+    await act(async () => {
+      rejectFirst(new Error('offline'));
+    });
+    expect(result.current.candidates).toEqual([candidateB]);
+    expect(result.current.isSearching).toBe(false);
   });
 });
