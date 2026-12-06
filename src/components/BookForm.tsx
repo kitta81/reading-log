@@ -144,16 +144,16 @@ export function BookForm({
         )}
       </Group>
       {title !== selectedTitle && isSearching && candidates.length === 0 && (
-        <Text size="xs" c="dimmed" mt="xs">
+        <Text size="xs" c="dimmed" mt="xs" role="status" aria-live="polite">
           本を検索中…
         </Text>
       )}
       {showCandidates && (
-        <Paper withBorder radius="md" mt="xs" p={4} aria-label="本の候補">
+        <Paper withBorder radius="md" mt="xs" p={4} role="region" aria-label="本の候補">
           <Stack gap={0}>
-            {candidates.map((candidate) => (
+            {candidates.map((candidate, index) => (
               <UnstyledButton
-                key={candidate.id !== '' ? candidate.id : candidate.title}
+                key={candidate.id !== '' ? candidate.id : `${candidate.title}-${index}`}
                 type="button"
                 onClick={() => handleSelectCandidate(candidate)}
                 style={{ width: '100%', padding: 6, borderRadius: 8 }}

@@ -51,6 +51,8 @@ export function useBookSearch(query: string): {
       cancelled = true;
       controller.abort();
       clearTimeout(timer);
+      // このクエリの検索中表示が残っていたら消す（クエリが変わった・消えた場合に古い状態を残さない）
+      setSearchingQuery((prev) => (prev === q ? null : prev));
     };
   }, [query]);
 

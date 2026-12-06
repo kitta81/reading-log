@@ -185,4 +185,25 @@ describe('useBookSearch', () => {
     expect(result.current.candidates).toEqual([candidateB]);
     expect(result.current.isSearching).toBe(false);
   });
+
+  it('検索中にクエリを消して同じ文字を入れ直しても、デバウンス中は検索中にならない', async () => {
+    searchMock.mockImplementation(() => new Promise<BookCandidate[]>(() => undefined));
+    const { result, rerender } = renderHook(({ q }) => useBookSearch(q), {
+      initialProps: { q: '坊' },
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(result.current.isSearching).toBe(true);
+
+    rerender({ q: '' });
+    rerender({ q: '坊' });
+    // 前回の検索中状態が残っていると、まだ検索が始まっていないのに true になってしまう
+    expect(result.current.isSearching).toBe(false);
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(result.current.isSearching).toBe(true);
+  });
 });

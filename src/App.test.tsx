@@ -338,12 +338,13 @@ describe('App', () => {
         'fetch',
         vi.fn(async (input: unknown) => {
           const url = String(input);
-          let host = '';
-          try {
-            host = new URL(url).hostname;
-          } catch {
-            host = '';
-          }
+          const host = (() => {
+            try {
+              return new URL(url).hostname;
+            } catch {
+              return '';
+            }
+          })();
           if (host === 'www.googleapis.com') {
             return { ok: true, json: async () => googleFixture };
           }
@@ -467,12 +468,13 @@ describe('App', () => {
         'fetch',
         vi.fn(async (input: unknown) => {
           const url = String(input);
-          let host = '';
-          try {
-            host = new URL(url).hostname;
-          } catch {
-            host = '';
-          }
+          const host = (() => {
+            try {
+              return new URL(url).hostname;
+            } catch {
+              return '';
+            }
+          })();
           if (host === 'www.googleapis.com') {
             return {
               ok: true,
