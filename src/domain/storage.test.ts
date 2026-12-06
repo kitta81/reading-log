@@ -1,246 +1,116 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  loadBooks,
   loadStorageData,
+  parseBooksJson,
   parseStorageJson,
-  parseTasksJson,
-  serializeTasks,
+  saveBooks,
+  serializeBooks,
   SCHEMA_VERSION,
   STORAGE_KEY,
+  THEME_KEY,
 } from './storage';
-import type { Task } from './types';
+import type { Book } from './types';
 
-describe('シリアライズとパース', () => {
-  it('シリアライズとパースが往復する', () => {
-    const tasks = [{ id: 'a', text: '往復タスク', done: false }];
-    expect(parseTasksJson(serializeTasks(tasks))).toEqual(tasks);
-    expect(parseTasksJson('{invalid')).toBeNull();
-    expect(parseTasksJson('{"version": 99, "tasks": []}')).toBeNull();
-  });
+const sampleBook: Book = {
+  id: 'b1',
+  title: '坊っちゃん',
+  author: '夏目漱石',
+  status: 'finished',
+  rating: 4,
+  finishedDate: '2026-02-01',
+  memo: '面白かった',
+  createdAt: '2026-01-15T00:00:00.000Z',
+};
 
-  it('期限の型が不正なタスクは除外され、オブジェクトでないJSONは null', () => {
-    const raw = JSON.stringify({
-      version: 3,
-      tasks: [{ id: 'a', text: 'x', done: false, due: 123 }],
-    });
-    expect(parseTasksJson(raw)).toEqual([]);
-    expect(parseTasksJson('"just a string"')).toBeNull();
-    expect(parseTasksJson('{"version": 3}')).toBeNull();
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('キーとスキーマバージョン', () => {
+  it('保存キーは reading-log 用で、スキーマは v1', () => {
+    expect(STORAGE_KEY).toBe('reading-log-books');
+    expect(THEME_KEY).toBe('reading-log-theme');
+    expect(SCHEMA_VERSION).toBe(1);
   });
 });
 
-describe('サブタスクのスキーマ移行', () => {
-  it('スキーマバージョンは5', () => {
-    expect(SCHEMA_VERSION).toBe(5);
-  });
-
-  it('v2 のデータはそのまま読み込める', () => {
+describe('parseStorageJson', () => {
+  it('v1 形式のデータを読み込める', () => {
     const raw = JSON.stringify({
-      version: 2,
-      tasks: [{ id: 'a', text: '旧タスク', done: false, tags: ['x'] }],
-    });
-    expect(parseTasksJson(raw)).toEqual([{ id: 'a', text: '旧タスク', done: false, tags: ['x'] }]);
-  });
-
-  it('v3 のサブタスクは往復で保持される', () => {
-    const tasks: Task[] = [
-      {
-        id: 'a',
-        text: '親タスク',
-        done: false,
-        subtasks: [{ id: 's1', text: '子タスク', done: true }],
-      },
-    ];
-    expect(parseTasksJson(serializeTasks(tasks))).toEqual(tasks);
-  });
-
-  it('サブタスクの形式が不正なタスクは除外される', () => {
-    const raw = JSON.stringify({
-      version: 3,
-      tasks: [
-        {
-          id: 'a',
-          text: '不正なタスク',
-          done: false,
-          subtasks: [{ id: 's1', text: '子', done: 'yes' }],
-        },
-      ],
-    });
-    expect(parseTasksJson(raw)).toEqual([]);
-  });
-});
-
-describe('サブタスクの検証バリエーション', () => {
-  it('サブタスクが配列でないタスクは除外される', () => {
-    const raw = JSON.stringify({
-      version: 3,
-      tasks: [{ id: 'a', text: 'x', done: false, subtasks: 'abc' }],
-    });
-    expect(parseTasksJson(raw)).toEqual([]);
-  });
-
-  it('サブタスクの要素が不正なタスクは除外される', () => {
-    const raw = JSON.stringify({
-      version: 3,
-      tasks: [
-        { id: 'a', text: 'x', done: false, subtasks: [null] },
-        { id: 'b', text: 'y', done: false, subtasks: [{ id: 1, text: 's', done: false }] },
-      ],
-    });
-    expect(parseTasksJson(raw)).toEqual([]);
-  });
-
-  it('v0（配列）形式でもサブタスク付きタスクを読み込める', () => {
-    const raw = JSON.stringify([
-      {
-        id: 'a',
-        text: 'x',
-        done: false,
-        subtasks: [{ id: 's', text: 'sub', done: false }],
-      },
-    ]);
-    const parsed = parseTasksJson(raw);
-    expect(parsed).toHaveLength(1);
-    expect(parsed?.[0].subtasks).toHaveLength(1);
-  });
-});
-
-describe('複数リストのスキーマ移行', () => {
-  it('v3 のデータはデフォルトリストで読み込まれる', () => {
-    const raw = JSON.stringify({
-      version: 3,
-      tasks: [{ id: 'a', text: '旧タスク', done: false }],
+      version: 1,
+      books: [sampleBook],
+      updatedAt: '2026-02-02T00:00:00.000Z',
     });
     const data = parseStorageJson(raw);
-    expect(data?.lists).toEqual([{ id: 'inbox', name: 'デフォルト' }]);
-    expect(data?.tasks).toHaveLength(1);
+    expect(data?.books).toEqual([sampleBook]);
+    expect(data?.updatedAt).toBe('2026-02-02T00:00:00.000Z');
   });
 
-  it('v4 ではリストと所属が往復で保持される', () => {
-    const lists = [
-      { id: 'inbox', name: 'デフォルト' },
-      { id: 'w1', name: '仕事' },
-    ];
-    const tasks: Task[] = [{ id: 'a', text: '仕事タスク', done: false, listId: 'w1' }];
-    const data = parseStorageJson(serializeTasks(tasks, lists));
-    expect(data?.lists).toEqual(lists);
-    expect(data?.tasks).toEqual(tasks);
+  it('不正な JSON は null を返す', () => {
+    expect(parseStorageJson('{not json')).toBeNull();
   });
 
-  it('存在しないリストを指すタスクはデフォルト所属に直される', () => {
+  it('未知のバージョンは読み込まない', () => {
+    expect(parseStorageJson(JSON.stringify({ version: 99, books: [] }))).toBeNull();
+    expect(parseStorageJson(JSON.stringify({ version: 0, books: [] }))).toBeNull();
+  });
+
+  it('形式が不正な本は取り除き、正しい本だけを残す', () => {
     const raw = JSON.stringify({
-      version: 4,
-      lists: [{ id: 'inbox', name: 'デフォルト' }],
-      tasks: [{ id: 'a', text: 'x', done: false, listId: 'ghost' }],
+      version: 1,
+      books: [sampleBook, { id: 'x' }, { ...sampleBook, id: 'b2', status: 'unknown' }],
     });
     const data = parseStorageJson(raw);
-    expect(data?.tasks[0].listId).toBeUndefined();
+    expect(data?.books).toEqual([sampleBook]);
   });
 
-  it('リストが空・不正な場合はデフォルトリストになる', () => {
-    const raw = JSON.stringify({ version: 4, lists: [{ id: 1 }], tasks: [] });
-    expect(parseStorageJson(raw)?.lists).toEqual([{ id: 'inbox', name: 'デフォルト' }]);
+  it('評価が範囲外の本は取り除く', () => {
+    const raw = JSON.stringify({ version: 1, books: [{ ...sampleBook, rating: 6 }] });
+    expect(parseStorageJson(raw)?.books).toEqual([]);
   });
 
-  it('listId の型が不正なタスクは除外される', () => {
-    const raw = JSON.stringify({
-      version: 4,
-      lists: [{ id: 'inbox', name: 'デフォルト' }],
-      tasks: [{ id: 'a', text: 'x', done: false, listId: 42 }],
-    });
-    expect(parseStorageJson(raw)?.tasks).toEqual([]);
-  });
-});
-
-describe('複数リストの読み込み補足', () => {
-  it('v4データにデフォルトリストが含まれなければ補われる', () => {
-    const raw = JSON.stringify({
-      version: 4,
-      lists: [{ id: 'w1', name: '仕事' }],
-      tasks: [],
-    });
-    expect(parseStorageJson(raw)?.lists).toEqual([
-      { id: 'inbox', name: 'デフォルト' },
-      { id: 'w1', name: '仕事' },
-    ]);
-  });
-});
-
-describe('更新日時の記録（スキーマv5）', () => {
-  it('v5 のデータは updatedAt が保持される', () => {
-    const raw = JSON.stringify({
-      version: 5,
-      updatedAt: '2026-12-01T10:00:00.000Z',
-      lists: [{ id: 'inbox', name: 'デフォルト' }],
-      tasks: [{ id: 'a', text: 'x', done: false }],
-    });
-    const data = parseStorageJson(raw);
-    expect(data?.updatedAt).toBe('2026-12-01T10:00:00.000Z');
-    expect(data?.tasks).toHaveLength(1);
-    expect(data?.lists).toEqual([{ id: 'inbox', name: 'デフォルト' }]);
-  });
-
-  it('v4 のデータは updatedAt が null（不明）で読み込まれ、タスクとリストは従来どおり取り込まれる', () => {
-    const raw = JSON.stringify({
-      version: 4,
-      lists: [
-        { id: 'inbox', name: 'デフォルト' },
-        { id: 'w1', name: '仕事' },
-      ],
-      tasks: [{ id: 'a', text: 'x', done: false, listId: 'w1' }],
-    });
-    const data = parseStorageJson(raw);
-    expect(data?.updatedAt).toBeNull();
-    expect(data?.tasks).toHaveLength(1);
-    expect(data?.lists).toHaveLength(2);
-  });
-
-  it('v5 で updatedAt が日時として解釈できない場合は null になるが、データは取り込まれる', () => {
-    const raw = JSON.stringify({
-      version: 5,
-      updatedAt: 'not-a-date',
-      tasks: [{ id: 'a', text: 'x', done: false }],
-    });
-    const data = parseStorageJson(raw);
-    expect(data?.updatedAt).toBeNull();
-    expect(data?.tasks).toHaveLength(1);
-  });
-
-  it('v5 で updatedAt が文字列でない場合は null になる', () => {
-    const raw = JSON.stringify({ version: 5, updatedAt: 12345, tasks: [] });
+  it('updatedAt が日時として解釈できない場合は null（不明）にする', () => {
+    const raw = JSON.stringify({ version: 1, books: [], updatedAt: 'not-a-date' });
     expect(parseStorageJson(raw)?.updatedAt).toBeNull();
   });
+});
 
-  it('v5 で updatedAt がない場合は null になる', () => {
-    const raw = JSON.stringify({ version: 5, tasks: [] });
-    expect(parseStorageJson(raw)?.updatedAt).toBeNull();
+describe('保存と読み込み', () => {
+  it('saveBooks した内容を loadBooks で読み戻せる', () => {
+    saveBooks([sampleBook]);
+    expect(loadBooks()).toEqual([sampleBook]);
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { version: number };
+    expect(saved.version).toBe(1);
   });
 
-  it('serializeTasks に渡した updatedAt が往復で保持される', () => {
-    const tasks: Task[] = [{ id: 'a', text: 'x', done: false }];
-    const data = parseStorageJson(serializeTasks(tasks, undefined, '2026-12-02T00:00:00.000Z'));
-    expect(data?.updatedAt).toBe('2026-12-02T00:00:00.000Z');
-    expect(data?.tasks).toEqual(tasks);
+  it('保存されていない場合は空で開始する', () => {
+    expect(loadStorageData()).toEqual({ books: [], updatedAt: null });
   });
 
-  it('loadStorageData は保存済みの updatedAt を返す', () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        version: 5,
-        updatedAt: '2026-12-01T00:00:00.000Z',
-        tasks: [],
-        lists: [{ id: 'inbox', name: 'デフォルト' }],
-      }),
-    );
-    try {
-      expect(loadStorageData().updatedAt).toBe('2026-12-01T00:00:00.000Z');
-    } finally {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+  it('壊れたデータが保存されていても空で開始する', () => {
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    expect(loadStorageData()).toEqual({ books: [], updatedAt: null });
   });
 
-  it('保存データがない場合の updatedAt は null', () => {
-    localStorage.removeItem(STORAGE_KEY);
-    expect(loadStorageData().updatedAt).toBeNull();
+  it('serializeBooks は v1 形式の JSON を返す', () => {
+    const parsed = JSON.parse(serializeBooks([sampleBook], '2026-02-02T00:00:00.000Z')) as {
+      version: number;
+      books: Book[];
+      updatedAt: string;
+    };
+    expect(parsed.version).toBe(1);
+    expect(parsed.books).toEqual([sampleBook]);
+    expect(parsed.updatedAt).toBe('2026-02-02T00:00:00.000Z');
+  });
+});
+
+describe('parseBooksJson', () => {
+  it('エクスポート形式の JSON から本の一覧を取り出せる', () => {
+    expect(parseBooksJson(serializeBooks([sampleBook]))).toEqual([sampleBook]);
+  });
+
+  it('形式が不正なら null を返す', () => {
+    expect(parseBooksJson('{}')).toBeNull();
   });
 });

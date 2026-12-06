@@ -1,49 +1,165 @@
 import { describe, it, expect } from 'vitest';
-import { computeTaskStats, nextDueDate } from './logic';
-import type { Task } from './types';
+import { buildBookFields, computeBookStats, filterBooks, matchesQuery, todayString } from './logic';
+import type { Book } from './types';
 
-describe('nextDueDate の計算', () => {
-  it('毎日・毎週・毎月の次回期限を計算できる', () => {
-    expect(nextDueDate('2026-01-05', 'daily', '2026-01-01')).toBe('2026-01-06');
-    expect(nextDueDate('2026-01-05', 'weekly', '2026-01-01')).toBe('2026-01-12');
-    expect(nextDueDate('2026-01-05', 'monthly', '2026-01-01')).toBe('2026-02-05');
-    expect(nextDueDate(undefined, 'daily', '2026-01-01')).toBe('2026-01-02');
-    expect(nextDueDate('2026-01-31', 'monthly', '2026-01-01')).toBe('2026-03-03');
+function book(partial: Partial<Book>): Book {
+  return {
+    id: 'id-1',
+    title: 'タイトル',
+    author: '著者',
+    status: 'want',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...partial,
+  };
+}
+
+describe('todayString', () => {
+  it('YYYY-MM-DD 形式の文字列を返す', () => {
+    expect(todayString()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
-describe('統計集計', () => {
-  const today = '2026-12-03';
-  const tomorrow = '2026-12-04';
-
-  it('空の場合はすべて0', () => {
-    const s = computeTaskStats([], today, tomorrow);
-    expect(s.total).toBe(0);
-    expect(s.completionRate).toBe(0);
-    expect(s.byTag).toEqual([]);
+describe('buildBookFields', () => {
+  it('タイトル・著者・メモの前後の空白を取り除く', () => {
+    const fields = buildBookFields({
+      title: '  坊っちゃん  ',
+      author: '  夏目漱石 ',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '  面白かった ',
+    });
+    expect(fields.title).toBe('坊っちゃん');
+    expect(fields.author).toBe('夏目漱石');
+    expect(fields.memo).toBe('面白かった');
   });
 
-  it('件数・完了率・期限・優先度・タグを集計する', () => {
-    const tasks: Task[] = [
-      { id: '1', text: 'a', done: true, priority: 'high', tags: ['x'] },
-      { id: '2', text: 'b', done: false, due: '2026-12-02', priority: 'high', tags: ['x', 'y'] },
-      { id: '3', text: 'c', done: false, due: '2026-12-03', priority: 'low', tags: ['y'] },
-      { id: '4', text: 'd', done: false, due: '2026-12-04', tags: ['w'] },
-    ];
-    const s = computeTaskStats(tasks, today, tomorrow);
-    expect(s.total).toBe(4);
-    expect(s.done).toBe(1);
-    expect(s.active).toBe(3);
-    expect(s.completionRate).toBe(25);
-    expect(s.overdue).toBe(1);
-    expect(s.dueToday).toBe(1);
-    expect(s.dueTomorrow).toBe(1);
-    expect(s.byPriority).toEqual({ high: 1, medium: 0, low: 1 });
-    expect(s.noPriority).toBe(1);
-    expect(s.byTag).toEqual([
-      { tag: 'y', count: 2 },
-      { tag: 'w', count: 1 },
-      { tag: 'x', count: 1 },
-    ]);
+  it('評価が 0 のときは評価なし（undefined）にする', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+    });
+    expect(fields.rating).toBeUndefined();
+    expect(fields.memo).toBeUndefined();
+  });
+
+  it('評価が 1〜5 のときはその値を保持する', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'finished',
+      rating: 4,
+      finishedDate: '2026-02-01',
+      memo: '',
+    });
+    expect(fields.rating).toBe(4);
+  });
+
+  it('状態が「読了」のときだけ読了日を保持する', () => {
+    const finished = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'finished',
+      rating: 0,
+      finishedDate: '2026-02-01',
+      memo: '',
+    });
+    expect(finished.finishedDate).toBe('2026-02-01');
+
+    const reading = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'reading',
+      rating: 0,
+      finishedDate: '2026-02-01',
+      memo: '',
+    });
+    expect(reading.finishedDate).toBeUndefined();
+  });
+});
+
+describe('matchesQuery', () => {
+  const target = book({ title: 'The Hobbit', author: 'J.R.R. Tolkien', memo: '冒険の物語' });
+
+  it('空の検索語はすべてに一致する', () => {
+    expect(matchesQuery(target, '')).toBe(true);
+    expect(matchesQuery(target, '  ')).toBe(true);
+  });
+
+  it('タイトル・著者・メモを対象に、大文字小文字を区別せず部分一致する', () => {
+    expect(matchesQuery(target, 'hobbit')).toBe(true);
+    expect(matchesQuery(target, 'TOLKIEN')).toBe(true);
+    expect(matchesQuery(target, '冒険')).toBe(true);
+  });
+
+  it('どれにも含まれなければ一致しない', () => {
+    expect(matchesQuery(target, 'ガリバー')).toBe(false);
+  });
+});
+
+describe('filterBooks', () => {
+  const books: Book[] = [
+    book({ id: 'a', title: '古い本', status: 'want', createdAt: '2026-01-01T00:00:00.000Z' }),
+    book({ id: 'b', title: '新しい本', status: 'reading', createdAt: '2026-03-01T00:00:00.000Z' }),
+    book({ id: 'c', title: '中間の本', status: 'finished', createdAt: '2026-02-01T00:00:00.000Z' }),
+  ];
+
+  it('状態が all のときは全件を新しい順に返す', () => {
+    const result = filterBooks(books, { status: 'all', query: '' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('状態で絞り込む', () => {
+    const result = filterBooks(books, { status: 'reading', query: '' });
+    expect(result.map((b) => b.id)).toEqual(['b']);
+  });
+
+  it('検索語と状態を組み合わせて絞り込む', () => {
+    const result = filterBooks(books, { status: 'all', query: '本' });
+    expect(result).toHaveLength(3);
+    const narrowed = filterBooks(books, { status: 'finished', query: '中間' });
+    expect(narrowed.map((b) => b.id)).toEqual(['c']);
+  });
+});
+
+describe('computeBookStats', () => {
+  it('状態別の冊数と合計を数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'want' }),
+        book({ status: 'want' }),
+        book({ status: 'reading' }),
+        book({ status: 'finished', finishedDate: '2026-05-01' }),
+      ],
+      2026,
+    );
+    expect(stats.total).toBe(4);
+    expect(stats.byStatus).toEqual({ want: 2, reading: 1, finished: 1 });
+  });
+
+  it('今年の読了数は、読了状態で読了日が今年の本だけを数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-05-01' }),
+        book({ status: 'finished', finishedDate: '2025-12-31' }),
+        book({ status: 'finished', finishedDate: undefined }),
+        book({ status: 'reading', finishedDate: '2026-05-01' }),
+      ],
+      2026,
+    );
+    expect(stats.finishedThisYear).toBe(1);
+  });
+
+  it('本が0冊のときはすべて0', () => {
+    const stats = computeBookStats([], 2026);
+    expect(stats).toEqual({
+      total: 0,
+      byStatus: { want: 0, reading: 0, finished: 0 },
+      finishedThisYear: 0,
+    });
   });
 });

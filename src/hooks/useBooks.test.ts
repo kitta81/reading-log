@@ -1,0 +1,199 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useBooks } from './useBooks';
+import type { BookFormValues } from './useBooks';
+import { STORAGE_KEY } from '../domain/storage';
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+const wantValues: BookFormValues = {
+  title: '読みたい本',
+  author: '著者A',
+  status: 'want',
+  rating: 0,
+  finishedDate: '',
+  memo: '',
+};
+
+describe('useBooks', () => {
+  it('初期状態は空', () => {
+    const { result } = renderHook(() => useBooks());
+    expect(result.current.books).toEqual([]);
+    expect(result.current.undoSnapshot).toBeNull();
+    expect(result.current.importError).toBeNull();
+  });
+
+  it('addBook で追加され、localStorage に v1 形式で保存される', () => {
+    const { result } = renderHook(() => useBooks());
+    let added = false;
+    act(() => {
+      added = result.current.addBook(wantValues);
+    });
+    expect(added).toBe(true);
+    expect(result.current.books).toHaveLength(1);
+    expect(result.current.books[0]).toMatchObject({
+      title: '読みたい本',
+      author: '著者A',
+      status: 'want',
+    });
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      version: number;
+      books: { title: string }[];
+    };
+    expect(saved.version).toBe(1);
+    expect(saved.books[0].title).toBe('読みたい本');
+  });
+
+  it('タイトルが空白だけの本は追加されない', () => {
+    const { result } = renderHook(() => useBooks());
+    let added = true;
+    act(() => {
+      added = result.current.addBook({ ...wantValues, title: '  ' });
+    });
+    expect(added).toBe(false);
+    expect(result.current.books).toEqual([]);
+  });
+
+  it('読了で追加すると読了日と評価が保持される', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook({
+        title: '読了した本',
+        author: '',
+        status: 'finished',
+        rating: 5,
+        finishedDate: '2026-03-01',
+        memo: '最高',
+      });
+    });
+    expect(result.current.books[0]).toMatchObject({
+      status: 'finished',
+      rating: 5,
+      finishedDate: '2026-03-01',
+      memo: '最高',
+    });
+  });
+
+  it('updateBook で編集でき、読了から読書中に変えると読了日が消える', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook({
+        title: '対象の本',
+        author: '著者',
+        status: 'finished',
+        rating: 3,
+        finishedDate: '2026-03-01',
+        memo: '',
+      });
+    });
+    const id = result.current.books[0].id;
+    act(() => {
+      result.current.updateBook(id, {
+        title: '対象の本（改）',
+        author: '著者',
+        status: 'reading',
+        rating: 3,
+        finishedDate: '2026-03-01',
+        memo: '読み直し中',
+      });
+    });
+    expect(result.current.books[0].title).toBe('対象の本（改）');
+    expect(result.current.books[0].status).toBe('reading');
+    expect(result.current.books[0].finishedDate).toBeUndefined();
+    expect(result.current.books[0].memo).toBe('読み直し中');
+  });
+
+  it('タイトルを空にする編集は反映されない', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    const id = result.current.books[0].id;
+    act(() => {
+      result.current.updateBook(id, { ...wantValues, title: ' ' });
+    });
+    expect(result.current.books[0].title).toBe('読みたい本');
+  });
+
+  it('deleteBook のあと undoDelete で復元される', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    const id = result.current.books[0].id;
+    act(() => {
+      result.current.deleteBook(id);
+    });
+    expect(result.current.books).toEqual([]);
+    expect(result.current.undoSnapshot?.action).toBe('delete');
+    act(() => {
+      result.current.undoDelete();
+    });
+    expect(result.current.books).toHaveLength(1);
+    expect(result.current.books[0].title).toBe('読みたい本');
+  });
+
+  it('importBooks で v1 形式のファイルを取り込める', async () => {
+    const { result } = renderHook(() => useBooks());
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          books: [
+            {
+              id: 'imported-1',
+              title: '取り込んだ本',
+              author: '著者B',
+              status: 'reading',
+              createdAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+          updatedAt: '2026-01-02T00:00:00.000Z',
+        }),
+      ],
+      'books.json',
+      { type: 'application/json' },
+    );
+    await act(async () => {
+      await result.current.importBooks(file);
+    });
+    expect(result.current.importError).toBeNull();
+    expect(result.current.books).toHaveLength(1);
+    expect(result.current.books[0].title).toBe('取り込んだ本');
+    expect(result.current.undoSnapshot?.action).toBe('import');
+  });
+
+  it('importBooks で形式が不正なファイルはエラーになり、データは変わらない', async () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    const file = new File(['{"version": 42}'], 'books.json', { type: 'application/json' });
+    await act(async () => {
+      await result.current.importBooks(file);
+    });
+    expect(result.current.importError).toBe('ファイルの形式が正しくありません');
+    expect(result.current.books).toHaveLength(1);
+    expect(result.current.books[0].title).toBe('読みたい本');
+  });
+
+  it('exportBooks は JSON ファイルのダウンロードを開始する', () => {
+    const createObjectURL = vi.fn(() => 'blob:mock');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    act(() => {
+      result.current.exportBooks();
+    });
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});
