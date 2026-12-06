@@ -79,4 +79,13 @@ describe('shareBook', () => {
 
     await expect(shareBook(book)).resolves.toBe('failed');
   });
+
+  it('navigator 自体が無い環境では failed を返す', async () => {
+    vi.stubGlobal('navigator', undefined);
+    try {
+      await expect(shareBook(book)).resolves.toBe('failed');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

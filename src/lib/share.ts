@@ -9,6 +9,9 @@ export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
 // それ以外の失敗はクリップボードへフォールバックする
 export async function shareBook(book: Book): Promise<ShareResult> {
   const text = buildShareText(book);
+  if (typeof navigator === 'undefined') {
+    return 'failed';
+  }
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: '読書記録', text, url: SHARE_URL });

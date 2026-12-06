@@ -53,6 +53,15 @@ describe('buildShareText', () => {
       '『こころ』 を読書中 #読書記録',
     );
   });
+
+  it('評価が範囲外の値でも★は0〜5個の範囲に収まる', () => {
+    expect(buildShareText({ ...finishedBook, rating: 7 })).toBe(
+      '『こころ』/ 夏目漱石 を読了 ★★★★★ #読書記録',
+    );
+    expect(buildShareText({ ...finishedBook, rating: 0 })).toBe(
+      '『こころ』/ 夏目漱石 を読了 ☆☆☆☆☆ #読書記録',
+    );
+  });
 });
 
 describe('SHARE_URL', () => {
