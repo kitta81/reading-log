@@ -66,6 +66,7 @@ TODOアプリに機能を追加・変更するときの手順書。ルール本�
 - Mantine v9 の Collapse は `expanded` プロパティで開閉する（旧バージョンの `in` は使えない）。デフォルトでは中身をマウントしたまま隠すため、テストで閉じた状態を確認するときは「存在しないこと」ではなく可視性（`toBeVisible`）で判定する
 - Collapse の開閉トランジション（`transitionDuration` の既定値）は jsdom 上のテストを不安定にする（単体では通るがフルスイートで失敗する等）。アニメーションが要らない箇所では `transitionDuration={0}` を指定する
 - Mantine の Menu ドロップダウンはクリック後に非同期でマウントされる。テストでは `getByRole('menuitem', ...)` ではなく `findByRole('menuitem', ...)` で表示を待ってから操作する
+- E2E（Playwright）のセレクタは曖昧さを避ける。`getByRole` / `getByLabel` の名前指定は既定で部分一致（大文字小文字も区別しない）ため、対象が一意になるよう `exact: true` を付ける。同名のラベルやボタンがフォームと絞り込みなどに重複する場合は、ランドマークやグループ（radiogroup 等）の中にスコープしてから探す（このリポジトリの E2E で、セレクタの曖昧さによる CI 失敗が実際に発生した）
 - Mantine の Textarea の `autosize` は jsdom 環境で例外になる（自動リサイズが前提とする API が無い）。テスト対象になるフォームでは `autosize` を使わず、`minRows` で高さを確保する
 - Mantine の Rating は、radio 本体へのクリックでは値が変わらず、ラベルへのクリックで変わる。テストでは対象の value を持つ input の `id` から `label[for="..."]` を引いてクリックする
 - `getByRole` の `name` オプションに `exact` は無い（このリポジトリの Testing Library の版では型エラーになる）。名前の完全一致で取りたいときは正規表現（`/^追加$/` の形）を使う
