@@ -25,10 +25,10 @@ function stubCanShare(value: ((data?: ShareData) => boolean) | undefined): void 
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   stubShare(undefined);
   stubClipboard(undefined);
   stubCanShare(undefined);
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -131,24 +131,21 @@ describe('shareBook（表紙画像つき共有）', () => {
     expect(file?.type).toBe('image/jpeg');
   });
 
-  it('表紙の MIME タイプに応じてファイル名の拡張子を変える', async () => {
-    const cases: Array<[string, string]> = [
-      ['image/png', 'cover.png'],
-      ['image/webp', 'cover.webp'],
-      ['image/gif', 'cover.gif'],
-      ['image/avif', 'cover.jpg'],
-    ];
-    for (const [type, name] of cases) {
-      const share = vi.fn().mockResolvedValue(undefined);
-      stubShare(share);
-      stubCanShare(() => true);
-      stubFetchImage(type);
+  it.each([
+    ['image/png', 'cover.png'],
+    ['image/webp', 'cover.webp'],
+    ['image/gif', 'cover.gif'],
+    ['image/avif', 'cover.jpg'],
+  ])('表紙の MIME タイプが %s の場合はファイル名が %s になる', async (type, name) => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubFetchImage(type);
 
-      await expect(shareBook(bookWithCover)).resolves.toBe('shared');
-      const data = share.mock.calls[0][0] as ShareData;
-      expect(data.files?.[0]?.name).toBe(name);
-      expect(data.files?.[0]?.type).toBe(type);
-    }
+    await expect(shareBook(bookWithCover)).resolves.toBe('shared');
+    const data = share.mock.calls[0][0] as ShareData;
+    expect(data.files?.[0]?.name).toBe(name);
+    expect(data.files?.[0]?.type).toBe(type);
   });
 
   it('canShare が false の環境では画像を取得せずテキストのみで共有する', async () => {
