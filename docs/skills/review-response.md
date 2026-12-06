@@ -43,3 +43,4 @@ PR に付いたレビュー指摘への対応手順書。原則は [AGENTS.md](.
 
 - インラインコメントへの返信: `POST /repos/{owner}/{repo}/pulls/{pr}/comments/{comment_id}/replies`（PR番号を含むパスを使う。番号なしの `pulls/comments/{comment_id}/replies` は、このリポジトリのAPI経路では 404 になることを実地で確認済み）
 - スレッドの resolve は REST ではできない。GraphQL の `reviewThreads` クエリでスレッドIDを取得し、`resolveReviewThread` ミューテーションで閉じる
+- GraphQL のコメント `id` は node ID で、REST のコメント ID（数値）とは別物。REST のコメント ID からスレッドを特定するときは、GraphQL 側でコメントの `databaseId` を取得して照合する
