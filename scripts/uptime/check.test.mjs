@@ -14,12 +14,8 @@ const openIssueForTodoApp = {
 };
 
 describe('SITES', () => {
-  it('監視対象は公開サイト3つである', () => {
-    expect(SITES).toEqual([
-      { name: 'todo-app', url: 'https://kitta81.github.io/todo-app/' },
-      { name: 'muse-showcase', url: 'https://kitta81.github.io/muse-showcase/' },
-      { name: 'todo-dev-dashboard', url: 'https://kitta81.github.io/todo-dev-dashboard/' },
-    ]);
+  it('監視対象は reading-log の公開サイトである', () => {
+    expect(SITES).toEqual([{ name: 'reading-log', url: 'https://kitta81.github.io/reading-log/' }]);
   });
 });
 
