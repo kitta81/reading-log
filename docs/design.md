@@ -218,4 +218,11 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 
 - 共有文の組み立ては純粋関数 `buildShareText`（`src/domain/share.ts`）に切り出し、単体テストで検証する。URL は共有文には含めず、共有方法ごとに付け分ける
 - 共有アクションは `src/lib/share.ts` の `shareBook`。navigator.share が使えれば title / text / url を渡して共有シートを開く。キャンセル（AbortError）は正常系として扱い 'cancelled' を返す。それ以外の失敗と、navigator.share が無い環境ではクリップボードへフォールバックし、共有文＋URL をコピーする
+- 表紙画像つき共有: coverUrl がある本では、表紙画像を fetch して File 化し、`files` として一緒に渡す（`fetchCoverFile`）。実ファイルを取得する前に、空の File で `navigator.canShare({ files })` を確認し、false / 未実装の環境では取得自体を行わない。files 付きの共有が AbortError 以外で失敗した場合は、テキストのみで共有し直してからクリップボードへ進む（フォールバックは files 付き → テキストのみ → クリップボードの順）。ファイル名は Blob の MIME タイプから決める（png / webp / gif は拡張子を合わせ、それ以外は cover.jpg）
+- 表紙画像の取得可否は配信元の CORS 設定に依存する。2026-12-06 に Origin: https://kitta81.github.io を付けて実測した結果は次のとおりで、取得できない配信元の表紙はテキストのみの共有にフォールバックする
+
+| 配信元 | 実測結果 |
+| --- | --- |
+| openBD（cover.openbd.jp） | 200 OK、`Access-Control-Allow-Origin: *` あり。fetch で取得可能 |
+| Google Books（books.google.com） | 200 OK（image/jpeg）だが `Access-Control-Allow-Origin` ヘッダなし。fetch では CORS で読めない |
 - 一覧（`src/components/BookList.tsx`）の共有ボタンが `shareBook` を呼び、結果が 'copied' のときだけ「共有文をコピーしました」のフィードバックを出す。見た目は App の Undo 表示と同じ Paper に合わせ、数秒で自動的に消す
