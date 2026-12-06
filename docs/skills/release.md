@@ -28,4 +28,4 @@ TODOアプリのリリース手順書。方針は [AGENTS.md](../../AGENTS.md) �
 
 - リリースPRに CI が付いていない場合: App トークンではなく `GITHUB_TOKEN` で作られた PR は、仕様上ワークフローが起動しない。その場合は PR を一度 close して reopen すると CI が起動する（恒常対策は App トークン方式への移行で実施済み）
 - release-please のワークフロー自体が失敗する場合: Actions のログで、トークン発行ステップと release-please ステップのどちらで落ちたかを確認する。トークン発行で落ちる場合は App の秘密鍵（シークレット `APP_PRIVATE_KEY`）の不整合を疑う
-- Deploy ワークフローの `actions/deploy-pages` ステップが単独で失敗する場合: 過渡的な失敗（デプロイ競合など）のことが多く、再実行で成功する。恒常対策として deploy.yml 側で失敗時に1回だけ自動再試行する構成にしてある（Issue #18）。再試行でも失敗する場合は、ビルドやアップロードのステップまで遡って原因を確認する
+- Deploy ワークフローの `actions/deploy-pages` ステップが単独で失敗する場合: 過渡的な失敗（デプロイ競合など）のことが多く、再実行で成功する。恒常対策として [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml) 側で失敗時に1回だけ自動再試行する構成にしてある（Issue #18）。再試行でも失敗する場合は、ビルドやアップロードのステップまで遡って原因を確認する
