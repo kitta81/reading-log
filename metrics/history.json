@@ -67,5 +67,17 @@
       "lines": 99.1
     },
     "source": "ci"
+  },
+  {
+    "date": "2026-12-06T01:46:14Z",
+    "sha": "55077031ece05e1899b908b5b55995fa4cec0b7d",
+    "tests": 126,
+    "coverage": {
+      "statements": 95.8,
+      "branches": 90.4,
+      "functions": 97.2,
+      "lines": 99.1
+    },
+    "source": "ci"
   }
 ]
