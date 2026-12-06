@@ -16,7 +16,7 @@ test('状態フィルタで絞り込める', async ({ page }) => {
   await page.getByRole('button', { name: '追加', exact: true }).click();
   await page.getByLabel('タイトル').fill('読む本');
   await page.getByRole('button', { name: /詳細設定/ }).click();
-  await page.getByLabel('状態').selectOption('reading');
+  await page.getByLabel('状態', { exact: true }).selectOption('reading');
   await page.getByRole('button', { name: '追加', exact: true }).click();
   await page.getByText('読書中', { exact: true }).click();
   await expect(page.getByText('読む本')).toBeVisible();
