@@ -338,10 +338,16 @@ describe('App', () => {
         'fetch',
         vi.fn(async (input: unknown) => {
           const url = String(input);
-          if (url.includes('googleapis.com')) {
+          let host = '';
+          try {
+            host = new URL(url).hostname;
+          } catch {
+            host = '';
+          }
+          if (host === 'www.googleapis.com') {
             return { ok: true, json: async () => googleFixture };
           }
-          if (url.includes('api.openbd.jp')) {
+          if (host === 'api.openbd.jp') {
             return {
               ok: true,
               json: async () => [{ summary: { isbn: '9784101010016', cover: openBdCover } }],
@@ -461,7 +467,13 @@ describe('App', () => {
         'fetch',
         vi.fn(async (input: unknown) => {
           const url = String(input);
-          if (url.includes('googleapis.com')) {
+          let host = '';
+          try {
+            host = new URL(url).hostname;
+          } catch {
+            host = '';
+          }
+          if (host === 'www.googleapis.com') {
             return {
               ok: true,
               json: async () => ({
