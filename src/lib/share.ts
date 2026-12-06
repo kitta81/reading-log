@@ -43,6 +43,10 @@ async function fetchCoverFile(book: Book): Promise<File | undefined> {
       const blob = await res.blob();
       return new File([blob], coverFileName(blob.type), { type: blob.type });
     }
+    if (res.status === 404) {
+      // 画像自体が存在しないため、プロキシ経由でも取得できない
+      return undefined;
+    }
   } catch {
     // 直接取得に失敗した場合はプロキシ経由を試みる
   }

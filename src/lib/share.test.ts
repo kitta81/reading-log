@@ -323,14 +323,18 @@ describe('shareBook（表紙画像のプロキシ経由フォールバック）'
     expect(data.files?.[0]?.type).toBe('image/jpeg');
   });
 
-  it('直接取得が HTTP エラーの場合も、プロキシ経由で表紙を再取得する', async () => {
+  it('直接取得が HTTP エラー（403）の場合も、プロキシ経由で表紙を再取得する', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     stubShare(share);
     stubCanShare(() => true);
     stubProxyEnv();
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, blob: () => Promise.resolve(new Blob([])) })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        blob: () => Promise.resolve(new Blob([])),
+      })
       .mockResolvedValueOnce(imageResponse());
     vi.stubGlobal('fetch', fetchMock);
 
@@ -338,6 +342,27 @@ describe('shareBook（表紙画像のプロキシ経由フォールバック）'
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const data = share.mock.calls[0][0] as ShareData;
     expect(data.files).toHaveLength(1);
+  });
+
+  it('直接取得が 404 の場合は、画像自体が存在しないためプロキシを試みない', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubShare(share);
+    stubCanShare(() => true);
+    stubProxyEnv();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      blob: () => Promise.resolve(new Blob([])),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(shareBook(bookWithGoogleCover)).resolves.toBe('shared');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(share).toHaveBeenCalledWith({
+      title: '読書記録',
+      text: buildShareText(bookWithGoogleCover),
+      url: SHARE_URL,
+    });
   });
 
   it('プロキシ経由でも取得に失敗したら、テキストのみで共有する', async () => {
