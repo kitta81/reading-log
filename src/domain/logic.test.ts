@@ -81,6 +81,47 @@ describe('buildBookFields', () => {
     });
     expect(reading.finishedDate).toBeUndefined();
   });
+
+  it('候補から得た ISBN と表紙 URL を保持し、ISBN の前後の空白を取り除く', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+      isbn: '  9784101010016 ',
+      coverUrl: 'https://cover.openbd.jp/9784101010016.jpg',
+    });
+    expect(fields.isbn).toBe('9784101010016');
+    expect(fields.coverUrl).toBe('https://cover.openbd.jp/9784101010016.jpg');
+  });
+
+  it('ISBN と表紙 URL が未設定（空文字・未指定）なら undefined にする', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+      isbn: '  ',
+      coverUrl: '',
+    });
+    expect(fields.isbn).toBeUndefined();
+    expect(fields.coverUrl).toBeUndefined();
+
+    const withoutOptionals = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      memo: '',
+    });
+    expect(withoutOptionals.isbn).toBeUndefined();
+    expect(withoutOptionals.coverUrl).toBeUndefined();
+  });
 });
 
 describe('matchesQuery', () => {
