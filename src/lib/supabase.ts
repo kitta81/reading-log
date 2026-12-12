@@ -107,7 +107,7 @@ function wrapClient(sdk: SdkClient): SupabaseClientLike {
     },
     async fetchUserData(userId) {
       const { data, error } = await sdk
-        .from('user_data')
+        .from('reading_log_user_data')
         .select('schema_version, data, updated_at')
         .eq('user_id', userId)
         .maybeSingle();
@@ -117,7 +117,7 @@ function wrapClient(sdk: SdkClient): SupabaseClientLike {
       return { schemaVersion: row.schema_version, data: row.data, updatedAt: row.updated_at };
     },
     async upsertUserData(userId, row) {
-      const { error } = await sdk.from('user_data').upsert(
+      const { error } = await sdk.from('reading_log_user_data').upsert(
         {
           user_id: userId,
           schema_version: row.schemaVersion,

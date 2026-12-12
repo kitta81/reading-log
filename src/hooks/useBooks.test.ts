@@ -208,4 +208,67 @@ describe('useBooks', () => {
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
   });
+
+  it('adoptData でクラウドのデータに置き換わり、更新日時も引き継がれる', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    expect(result.current.books).toHaveLength(1);
+    const remoteBook = {
+      id: 'remote-1',
+      title: 'クラウドの本',
+      author: '著者B',
+      status: 'finished' as const,
+      createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    act(() => {
+      result.current.adoptData({ books: [remoteBook], updatedAt: '2026-12-03T00:00:00.000Z' });
+    });
+    expect(result.current.books).toEqual([remoteBook]);
+    expect(result.current.dataUpdatedAt).toBe('2026-12-03T00:00:00.000Z');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      books: { title: string }[];
+      updatedAt: string;
+    };
+    expect(saved.books[0].title).toBe('クラウドの本');
+    expect(saved.updatedAt).toBe('2026-12-03T00:00:00.000Z');
+  });
+
+  it('adoptData で同じ配列参照でも、更新日時が変われば保存が走る', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    const books = result.current.books;
+    act(() => {
+      result.current.adoptData({ books, updatedAt: '2026-12-05T00:00:00.000Z' });
+    });
+    // 同じ配列参照でも、新しい配列として扱われて保存 effect が走ること
+    expect(result.current.dataUpdatedAt).toBe('2026-12-05T00:00:00.000Z');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      updatedAt: string;
+    };
+    expect(saved.updatedAt).toBe('2026-12-05T00:00:00.000Z');
+  });
+
+  it('resetToGuest で本の一覧が空になり、ローカルキャッシュも空データで上書きされる', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    expect(result.current.books).toHaveLength(1);
+    act(() => {
+      result.current.resetToGuest();
+    });
+    expect(result.current.books).toEqual([]);
+    expect(result.current.undoSnapshot).toBeNull();
+    // 保存 effect が空データを書き戻す（更新日時はそのときの現在時刻になる）
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      books: unknown[];
+      updatedAt: string;
+    };
+    expect(saved.books).toEqual([]);
+    expect(result.current.dataUpdatedAt).toBe(saved.updatedAt);
+  });
 });
