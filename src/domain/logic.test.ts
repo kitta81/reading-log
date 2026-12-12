@@ -224,6 +224,7 @@ describe('computeBookStats', () => {
       total: 0,
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
+      monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     });
   });
 });

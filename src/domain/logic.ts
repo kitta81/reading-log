@@ -68,11 +68,16 @@ export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[]
 export function computeBookStats(books: Book[], year: number): BookStats {
   const byStatus: Record<BookStatus, number> = { want: 0, reading: 0, finished: 0 };
   let finishedThisYear = 0;
+  const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
   for (const b of books) {
     byStatus[b.status] += 1;
     if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
       finishedThisYear += 1;
+      const month = Number(b.finishedDate.slice(5, 7));
+      if (month >= 1 && month <= 12) {
+        monthlyFinished[month - 1] += 1;
+      }
     }
   }
-  return { total: books.length, byStatus, finishedThisYear };
+  return { total: books.length, byStatus, finishedThisYear, monthlyFinished };
 }
