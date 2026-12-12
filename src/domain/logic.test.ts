@@ -203,6 +203,21 @@ describe('computeBookStats', () => {
     expect(stats.finishedThisYear).toBe(1);
   });
 
+  it('月別読了数は、読了状態で読了日がその月の本だけを数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-01-15' }),
+        book({ status: 'finished', finishedDate: '2026-01-20' }),
+        book({ status: 'finished', finishedDate: '2026-05-01' }),
+        book({ status: 'finished', finishedDate: '2025-01-01' }),
+        book({ status: 'finished', finishedDate: undefined }),
+        book({ status: 'reading', finishedDate: '2026-03-01' }),
+      ],
+      2026,
+    );
+    expect(stats.monthlyFinished).toEqual([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
