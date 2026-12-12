@@ -15,18 +15,57 @@ import { computeBookStats, filterBooks, todayString } from './domain/logic';
 import { THEME_KEY, loadTheme } from './domain/storage';
 import { useAuth } from './hooks/useAuth';
 import { useBooks } from './hooks/useBooks';
+import { useCloudSync } from './hooks/useCloudSync';
 import { useViewSettings } from './hooks/useViewSettings';
+import type { SupabaseClientLike } from './lib/supabase';
+import { loadSupabaseClient } from './lib/supabase';
 import { AuthButton } from './components/AuthButton';
 import { BookForm } from './components/BookForm';
 import { BookList } from './components/BookList';
 import { StatsPanel } from './components/StatsPanel';
+import { SyncConflictDialog } from './components/SyncConflictDialog';
 import { Toolbar } from './components/Toolbar';
 
 export default function App() {
-  const { books, undoSnapshot, importError, addBook, updateBook, deleteBook, exportBooks, importBooks, undoDelete } =
-    useBooks();
+  const {
+    books,
+    dataUpdatedAt,
+    undoSnapshot,
+    importError,
+    addBook,
+    updateBook,
+    deleteBook,
+    exportBooks,
+    importBooks,
+    undoDelete,
+    adoptData,
+    resetToGuest,
+  } = useBooks();
   const view = useViewSettings();
   const auth = useAuth();
+  // 同期用クライアントは、ログイン機能が有効な場合だけ読み込む（supabase-js は動的 import）
+  const [syncClient, setSyncClient] = useState<SupabaseClientLike | null>(null);
+  useEffect(() => {
+    if (!auth.configured) return;
+    let cancelled = false;
+    void loadSupabaseClient().then((client) => {
+      if (!cancelled) setSyncClient(client);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.configured]);
+  const sync = useCloudSync({
+    user: auth.user,
+    client: syncClient,
+    data: { books, updatedAt: dataUpdatedAt },
+    onAdoptRemote: adoptData,
+  });
+  // ログアウト時はアカウントのデータを端末に残さず、ゲスト状態に戻す
+  const handleSignOut = async () => {
+    await auth.signOut();
+    resetToGuest();
+  };
   const { statusFilter, query, searchOpen, setSearchOpen, showStats } = view;
   // App に残す画面側の状態は、全体にまたがるもの（テーマ、ショートカット一覧の開閉）と、
   // キーボードショートカットの抑止に使うフラグだけ。フラグは子コンポーネントから通知を受ける
@@ -95,7 +134,7 @@ export default function App() {
                 user={auth.user}
                 loading={auth.loading}
                 onSignIn={() => void auth.signIn()}
-                onSignOut={() => void auth.signOut()}
+                onSignOut={() => void handleSignOut()}
               />
             )}
             <ActionIcon
@@ -143,6 +182,7 @@ export default function App() {
           </Paper>
         )}
         <BookForm inputRef={inputRef} submitLabel="追加" onSubmit={addBook} />
+        <SyncConflictDialog opened={sync.conflict !== null} onResolve={sync.resolveConflict} />
         <Toolbar
           totalCount={books.length}
           visibleCount={visibleBooks.length}
