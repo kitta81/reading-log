@@ -56,4 +56,6 @@ export interface BookStats {
   total: number;
   byStatus: Record<BookStatus, number>;
   finishedThisYear: number;
+  // 月別読了数。index 0 が1月。数えるのは「読了」状態で読了日がその月の本
+  monthlyFinished: number[];
 }
