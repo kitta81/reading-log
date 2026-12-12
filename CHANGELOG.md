@@ -1,1 +1,32 @@
 # Changelog
+
+## [0.2.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.1.0...reading-log-v0.2.0) (2026-12-12)
+
+
+### 新機能
+
+* SNS共有（Web Share API）を追加 ([94f6d09](https://github.com/kitta81/reading-log/commit/94f6d09b152b9943d9ae377b46bbcc3fe647d777))
+* SNS共有（Web Share API）を追加する ([9f7e9ce](https://github.com/kitta81/reading-log/commit/9f7e9ce435bc1d2006c479d7ab4f110273e1eb78))
+* Supabase 同期を再実装する ([#35](https://github.com/kitta81/reading-log/issues/35)) ([0bc5dec](https://github.com/kitta81/reading-log/commit/0bc5dec60e889c0b10ace1b0cf8643db775ffe46))
+* 共有に表紙画像を付ける（Web Share API files） ([644937d](https://github.com/kitta81/reading-log/commit/644937ddf8896b70c021f1ef14141b83c82ead2f))
+* 共有に表紙画像を付ける（Web Share API files） ([4f5aba6](https://github.com/kitta81/reading-log/commit/4f5aba69a423617346a8cfa8ae52b98d062809e4))
+* 共有の表紙画像にプロキシ経由フォールバックを追加する ([3424cb9](https://github.com/kitta81/reading-log/commit/3424cb977187edaee3a4e6b7bf2620d591684d29))
+* 共有の表紙画像にプロキシ経由フォールバックを追加する ([7a505c2](https://github.com/kitta81/reading-log/commit/7a505c26b29e23d8814b0b0b4cc984233ec842b5))
+* 共有の表紙画像にプロキシ経由フォールバックを追加する ([#31](https://github.com/kitta81/reading-log/issues/31)) ([3424cb9](https://github.com/kitta81/reading-log/commit/3424cb977187edaee3a4e6b7bf2620d591684d29))
+* 本の候補検索（Google Books）と表紙表示（openBD）を追加しスキーマを v2 へ移行 ([b987c0e](https://github.com/kitta81/reading-log/commit/b987c0eb7d5d7f1780358a7d8e569e1b1e247f9d))
+* 本の候補検索（Google Books）と表紙表示（openBD）を追加しスキーマを v2 へ移行 ([a4e8682](https://github.com/kitta81/reading-log/commit/a4e8682fff8830519c4cbe55e4b5c9547a6a2f2a))
+* 統計パネルに今年の月別読了数の棒グラフを追加する ([#39](https://github.com/kitta81/reading-log/issues/39)) ([8b5c9bb](https://github.com/kitta81/reading-log/commit/8b5c9bb7537f693e4cc4ff6d5eae6ebaf568ab11))
+* 表紙の読み込み失敗時にプレースホルダへフォールバックする ([#37](https://github.com/kitta81/reading-log/issues/37)) ([439ff87](https://github.com/kitta81/reading-log/commit/439ff870145b9c7c5a0c5a07f7906a6ee1ee7106))
+* 読書記録アプリを実装 ([d35d48c](https://github.com/kitta81/reading-log/commit/d35d48c94c20c081f2757183c3172ee503728bd1)), closes [#9](https://github.com/kitta81/reading-log/issues/9)
+
+
+### 修正
+
+* tsdk の指定先を @typescript/old/lib に変更し、design.md の記述を実態に合わせる ([ea37d51](https://github.com/kitta81/reading-log/commit/ea37d51d7b0e913111b0120d2d2e839a15295db4))
+* テストスタブの URL 判定を部分一致からホスト名の一致に変更（CodeQL 指摘対応） ([e277b85](https://github.com/kitta81/reading-log/commit/e277b85e94ccab354e35f1395d0c34ccfae451f6))
+* レビュー対応（評価のクランプと navigator の存在チェック） ([d743476](https://github.com/kitta81/reading-log/commit/d743476c8af8e0ea94021d47417f828ad4273c66))
+* レビュー指摘への対応（候補キーの一意化、検索状態の後始末、a11y、URL 判定） ([4790d61](https://github.com/kitta81/reading-log/commit/4790d61f069d0e483790d27552420638092f4267))
+* 月別グラフの折り返しとダークモードでの棒色を修正する ([#41](https://github.com/kitta81/reading-log/issues/41)) ([c5a114c](https://github.com/kitta81/reading-log/commit/c5a114c5750b5a29829684292100d06bd5653cc8))
+* 直接取得が404の場合は表紙プロキシを試みない ([234ccf9](https://github.com/kitta81/reading-log/commit/234ccf915e9c5bb6c85033c65f722c22c33827d8))
+
+## Changelog
