@@ -151,27 +151,125 @@ describe('filterBooks', () => {
   ];
 
   it('状態が all のときは全件を新しい順に返す', () => {
-    const result = filterBooks(books, { status: 'all', query: '' });
+    const result = filterBooks(books, { status: 'all', query: '', sort: 'created' });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
   it('登録日時が同じ本は元の並びを保つ', () => {
     const sameTime = '2026-02-01T00:00:00.000Z';
     const tied = [book({ id: 'x', createdAt: sameTime }), book({ id: 'y', createdAt: sameTime })];
-    const result = filterBooks(tied, { status: 'all', query: '' });
+    const result = filterBooks(tied, { status: 'all', query: '', sort: 'created' });
     expect(result.map((b) => b.id)).toEqual(['x', 'y']);
   });
 
   it('状態で絞り込む', () => {
-    const result = filterBooks(books, { status: 'reading', query: '' });
+    const result = filterBooks(books, { status: 'reading', query: '', sort: 'created' });
     expect(result.map((b) => b.id)).toEqual(['b']);
   });
 
   it('検索語と状態を組み合わせて絞り込む', () => {
-    const result = filterBooks(books, { status: 'all', query: '本' });
+    const result = filterBooks(books, { status: 'all', query: '本', sort: 'created' });
     expect(result).toHaveLength(3);
-    const narrowed = filterBooks(books, { status: 'finished', query: '中間' });
+    const narrowed = filterBooks(books, { status: 'finished', query: '中間', sort: 'created' });
     expect(narrowed.map((b) => b.id)).toEqual(['c']);
+  });
+
+  it('読了日順は読了日の新しい順に並ぶ', () => {
+    const sorted = [
+      book({
+        id: 'a',
+        status: 'finished',
+        finishedDate: '2026-01-10',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'b',
+        status: 'finished',
+        finishedDate: '2026-03-10',
+        createdAt: '2026-03-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'c',
+        status: 'finished',
+        finishedDate: '2026-02-10',
+        createdAt: '2026-02-01T00:00:00.000Z',
+      }),
+    ];
+    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'finished' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('読了日順では読了日がない本は後ろに並ぶ', () => {
+    const sorted = [
+      book({ id: 'a', status: 'want', createdAt: '2026-03-01T00:00:00.000Z' }),
+      book({
+        id: 'b',
+        status: 'finished',
+        finishedDate: '2026-01-10',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      book({ id: 'c', status: 'reading', createdAt: '2026-02-01T00:00:00.000Z' }),
+    ];
+    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'finished' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('評価順は評価の高い順に並ぶ', () => {
+    const sorted = [
+      book({ id: 'a', rating: 3, createdAt: '2026-01-01T00:00:00.000Z' }),
+      book({ id: 'b', rating: 5, createdAt: '2026-03-01T00:00:00.000Z' }),
+      book({ id: 'c', rating: 4, createdAt: '2026-02-01T00:00:00.000Z' }),
+    ];
+    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'rating' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('評価順では評価がない本は後ろに並ぶ', () => {
+    const sorted = [
+      book({ id: 'a', createdAt: '2026-03-01T00:00:00.000Z' }),
+      book({ id: 'b', rating: 5, createdAt: '2026-01-01T00:00:00.000Z' }),
+      book({ id: 'c', createdAt: '2026-02-01T00:00:00.000Z' }),
+    ];
+    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'rating' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('同じ値の本同士は登録の新しい順になる', () => {
+    const tied = [
+      book({ id: 'a', rating: 4, createdAt: '2026-01-01T00:00:00.000Z' }),
+      book({ id: 'b', rating: 4, createdAt: '2026-03-01T00:00:00.000Z' }),
+      book({ id: 'c', rating: 4, createdAt: '2026-02-01T00:00:00.000Z' }),
+    ];
+    const result = filterBooks(tied, { status: 'all', query: '', sort: 'rating' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('並び替えは検索・状態フィルタと併用できる', () => {
+    const sorted = [
+      book({
+        id: 'a',
+        title: '本A',
+        status: 'finished',
+        rating: 3,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'b',
+        title: '本B',
+        status: 'finished',
+        rating: 5,
+        createdAt: '2026-03-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'c',
+        title: '本C',
+        status: 'want',
+        rating: 5,
+        createdAt: '2026-02-01T00:00:00.000Z',
+      }),
+    ];
+    const result = filterBooks(sorted, { status: 'finished', query: '本', sort: 'rating' });
+    expect(result.map((b) => b.id)).toEqual(['b', 'a']);
   });
 });
 

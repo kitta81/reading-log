@@ -1,4 +1,4 @@
-import type { Book, BookStats, BookStatus, StatusFilter } from './types';
+import type { Book, BookSort, BookStats, BookStatus, StatusFilter } from './types';
 
 // フォームの入力値。評価は 0 = 未設定、読了日とメモは空文字 = 未入力として扱う。
 // isbn / coverUrl は候補検索で選んだときだけ入る値で、手入力欄はない
@@ -54,14 +54,33 @@ export function matchesQuery(book: Book, query: string): boolean {
 export interface BookFilterCriteria {
   status: StatusFilter;
   query: string;
+  sort: BookSort;
 }
 
-// 表示用の一覧を作る絞り込み。並びは登録の新しい順（createdAt の降順）で固定する
+// 並び替えの比較。同じ値の本同士や、並び替えのキーを持たない本同士は登録の新しい順にする。
+// 読了日順では読了日がない本、評価順では評価がない本を後ろに置く
+function compareBySort(a: Book, b: Book, sort: BookSort): number {
+  if (sort === 'finished') {
+    const fa = a.finishedDate ?? '';
+    const fb = b.finishedDate ?? '';
+    if (fa === '' && fb !== '') return 1;
+    if (fa !== '' && fb === '') return -1;
+    if (fa !== fb) return fa < fb ? 1 : -1;
+  }
+  if (sort === 'rating') {
+    const ra = a.rating ?? 0;
+    const rb = b.rating ?? 0;
+    if (ra !== rb) return rb - ra;
+  }
+  return a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+}
+
+// 表示用の一覧を作る絞り込み。絞り込みの後に、指定された並び替えで並べる
 export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[] {
   return books
     .filter((b) => criteria.status === 'all' || b.status === criteria.status)
     .filter((b) => matchesQuery(b, criteria.query))
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+    .sort((a, b) => compareBySort(a, b, criteria.sort));
 }
 
 // 統計表示用の集計。今年の読了数は「読了」状態で読了日が今年の本だけを数える

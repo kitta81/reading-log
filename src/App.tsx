@@ -66,7 +66,7 @@ export default function App() {
     await auth.signOut();
     resetToGuest();
   };
-  const { statusFilter, query, searchOpen, setSearchOpen, showStats } = view;
+  const { statusFilter, query, sort, searchOpen, setSearchOpen, showStats } = view;
   // App に残す画面側の状態は、全体にまたがるもの（テーマ、ショートカット一覧の開閉）と、
   // キーボードショートカットの抑止に使うフラグだけ。フラグは子コンポーネントから通知を受ける
   const [theme, setTheme] = useState<Theme>(loadTheme);
@@ -121,7 +121,7 @@ export default function App() {
   const year = Number(todayString().slice(0, 4));
   // 統計はパネル表示中のみ計算する
   const stats = showStats ? computeBookStats(books, year) : undefined;
-  const visibleBooks = filterBooks(books, { status: statusFilter, query });
+  const visibleBooks = filterBooks(books, { status: statusFilter, query, sort });
 
   return (
     <MantineProvider forceColorScheme={theme}>
