@@ -32,6 +32,36 @@ describe('BookCover', () => {
     expect(placeholder).toHaveTextContent('こ');
   });
 
+  it('読み込み失敗後に coverUrl が変われば、画像が再表示される', () => {
+    const { rerender } = render(
+      <MantineProvider>
+        <BookCover title="こころ" coverUrl="https://example.com/broken.jpg" />
+      </MantineProvider>,
+    );
+    fireEvent.error(screen.getByRole('img', { name: 'こころ の表紙' }));
+    expect(screen.getByRole('img', { name: '表紙を表示できません' })).toBeVisible();
+    rerender(
+      <MantineProvider>
+        <BookCover title="こころ" coverUrl="https://example.com/good.jpg" />
+      </MantineProvider>,
+    );
+    expect(screen.getByRole('img', { name: 'こころ の表紙' })).toBeVisible();
+  });
+
+  it('coverUrl が空文字の本はプレースホルダが表示される', () => {
+    renderCover('');
+    expect(screen.getByRole('img', { name: '表紙なし' })).toBeVisible();
+  });
+
+  it('サロゲートペアで始まるタイトルでも頭文字が文字化けしない', () => {
+    render(
+      <MantineProvider>
+        <BookCover title="𠮷野家の本" />
+      </MantineProvider>,
+    );
+    expect(screen.getByRole('img', { name: '表紙なし' })).toHaveTextContent('𠮷');
+  });
+
   it('プレースホルダには背表紙風のラインがある', () => {
     renderCover();
     const placeholder = screen.getByRole('img', { name: '表紙なし' });
