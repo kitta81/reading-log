@@ -31,7 +31,8 @@
 | `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する。タイトル入力に連動する書誌候補の表示と、候補選択による自動入力（タイトル・著者・ISBN・表紙）も担う |
 | `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・検索・統計表示切替、エクスポート/インポート。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
 | `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数） |
-| `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。表紙サムネイル（無い本は頭文字のプレースホルダ）を表示する。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
+| `src/components/BookCover.tsx` | `BookCover` | 本の表紙。表紙 URL がある本は画像を表示し、読み込みに失敗した場合はプレースホルダへフォールバックする。表紙がない本はタイトルの頭文字を置いたプレースホルダ（背表紙風のライン付き）を表示する |
+| `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。表紙は `BookCover` に委譲する。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
 | `src/App.tsx` | `App` コンポーネント | 組み立て専用。全体にまたがる状態（テーマ、ショートカット一覧の開閉）とキーボードショートカットの抑止フラグだけを持ち、`useBooks`・`useViewSettings` と各コンポーネントを組み合わせる |
 
 - `src/main.tsx`: エントリポイント。Mantine のスタイルを読み込み、`App` を `React.StrictMode` で描画する

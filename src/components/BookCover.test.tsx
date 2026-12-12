@@ -35,6 +35,9 @@ describe('BookCover', () => {
   it('プレースホルダには背表紙風のラインがある', () => {
     renderCover();
     const placeholder = screen.getByRole('img', { name: '表紙なし' });
-    expect(placeholder).toHaveStyle({ borderLeft: '3px solid var(--mantine-color-gray-4)' });
+    // toHaveStyle は var() 値の border ショートハンドを評価できないため、style 属性で確認する
+    expect(placeholder.getAttribute('style')).toContain(
+      'border-left: 3px solid var(--mantine-color-gray-4)',
+    );
   });
 });
