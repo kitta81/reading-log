@@ -63,13 +63,9 @@ function compareBySort(a: Book, b: Book, sort: BookSort): number {
   if (sort === 'finished') {
     const fa = a.finishedDate ?? '';
     const fb = b.finishedDate ?? '';
-    if (fa !== '' && fb !== '') {
-      if (fa !== fb) return fa < fb ? 1 : -1;
-    } else if (fa === '' && fb !== '') {
-      return 1;
-    } else if (fa !== '' && fb === '') {
-      return -1;
-    }
+    if (fa === '' && fb !== '') return 1;
+    if (fa !== '' && fb === '') return -1;
+    if (fa !== fb) return fa < fb ? 1 : -1;
   }
   if (sort === 'rating') {
     const ra = a.rating ?? 0;
