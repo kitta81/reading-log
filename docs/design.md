@@ -8,7 +8,7 @@
 
 - シングルページアプリケーション（SPA）。ビルド成果物は静的ファイルのみで、GitHub Pages（`/reading-log/`）から配信される
 - 技術構成: React 19 + Vite 6 + TypeScript（strict）。UI ライブラリは Mantine v9 で、独自 CSS は持たない方針
-- データはブラウザの localStorage のみを正とする。バックエンド（Supabase）の接続基盤はあるが未接続である（[7. バックエンド](#7-バックエンド未接続) 参照）。外部サービスとの通信は、書誌候補の検索（Google Books / openBD。[10. 書誌検索 API](#10-書誌検索-api) 参照）のみで、これは任意機能であり失敗しても本体の動作には影響しない
+- データはブラウザの localStorage を正とし、ログイン時は Supabase へ同期する（[7. バックエンド](#7-バックエンド) 参照）。同期の実装は済んでいるが、サーバー側の適用（マイグレーション・Data API 公開・リダイレクト URL 許可・リポジトリ変数の設定）が終わるまではログイン機能は無効のままである。外部サービスとの通信は、書誌候補の検索（Google Books / openBD。[10. 書誌検索 API](#10-書誌検索-api) 参照）のみで、これは任意機能であり失敗しても本体の動作には影響しない
 
 ## 2. 主要モジュールと責務
 
@@ -22,7 +22,10 @@
 | `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
 | `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
 | `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
-| `src/lib/supabase.ts` | `isSupabaseConfigured` / `loadSupabaseClient` | Supabase への接続基盤。環境変数による有効化、supabase-js の動的 import、アプリ向けの最小インターフェース（`SupabaseClientLike`）への変換。保存ペイロードの型は `BookStorage`。現時点では未接続 |
+| `src/domain/sync.ts` | `resolveInitialSync` / `isPristine` / `RemoteSnapshot` / `InitialSyncDecision` | 初回ログイン時の同期方針の判定（last-write-wins、比較できない場合は競合に回す純粋関数） |
+| `src/hooks/useCloudSync.ts` | `useCloudSync` | ログイン時のクラウド同期。初回同期と、変更のデバウンス保存、競合の保持と解決を担う |
+| `src/components/SyncConflictDialog.tsx` | `SyncConflictDialog` | 同期の競合時にどちらを残すか選ぶ確認ダイアログ |
+| `src/lib/supabase.ts` | `isSupabaseConfigured` / `loadSupabaseClient` | Supabase への接続基盤。環境変数による有効化、supabase-js の動的 import、アプリ向けの最小インターフェース（`SupabaseClientLike`）への変換。保存ペイロードの型は `BookStorage`。保存先は専用テーブル `reading_log_user_data` |
 | `src/lib/sentry.ts` | `isSentryConfigured` / `buildSentryOptions` / `initSentry` | Sentry への接続基盤。環境変数（DSN）による有効化、@sentry/react の動的 import と初期化（[8. エラー監視](#8-エラー監視sentry未接続) 参照）。現時点では未接続 |
 | `src/hooks/useBooks.ts` | `useBooks` | 本の一覧・Undo スナップショット・インポート通知の状態管理、localStorage への保存、本への操作（追加・編集・削除・インポート/エクスポート） |
 | `src/hooks/useAuth.ts` | `useAuth` | 認証状態（ユーザー・読み込み中）の管理と、サインイン/アウトの委譲。未設定時は無効 |
@@ -128,9 +131,9 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 - 他の AI ツール向けの入口として `CLAUDE.md` と `.cursor/rules/agents.mdc` を置くが、内容は AGENTS.md と docs/skills/ への案内のみとし、ルールの二重管理を避ける
 - Issue と PR の型は `.github/ISSUE_TEMPLATE/` と `.github/pull_request_template.md` に置く。Issue には受け入れ条件の欄を必須として含め、PR には変更概要・テスト結果・振り返りの欄を用意して、記録の形式を揃える
 
-## 7. バックエンド（未接続）
+## 7. バックエンド
 
-この節は、将来 Supabase を接続するときの設計方針を記録するもの。現時点では未接続で、接続基盤（`src/lib/supabase.ts`・`src/hooks/useAuth.ts`・`src/components/AuthButton.tsx`）だけが土台として存在する。テンプレート元（todo-app）での導入実績に基づく。
+この節は、Supabase 接続の設計方針を記録するもの。同期の実装（`src/domain/sync.ts`・`src/hooks/useCloudSync.ts`・競合ダイアログ）は済んでおり、サーバー側の適用（[7.7 接続の前提](#77-接続の前提)）が終われば、接続情報の設定だけでログインと同期が有効になる。テンプレート元（todo-app）での導入実績に基づく。
 
 ### 7.1 全体構成（接続時の方針）
 
@@ -150,21 +153,22 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 | 列 | 型 | 内容 |
 | --- | --- | --- |
 | `user_id` | uuid（主キー） | 認証ユーザー ID（`auth.users` を参照） |
-| `schema_version` | integer | 保存データのスキーマバージョン（現行は 1） |
+| `schema_version` | integer | 保存データのスキーマバージョン（現行は 2） |
 | `data` | jsonb | スキーマ形式のデータ一式（本の一覧） |
 | `updated_at` | timestamptz | 最終更新日時。同期の競合解決に使う |
 
+- 保存先テーブルは `reading_log_user_data`。Supabase プロジェクトは todo-app のもの（ref: `wydjzkcbngpbzndxroqt`）を共用するが、todo-app の `user_data` テーブルは `user_id` 主キーでアプリを区別できないため、reading-log 専用テーブルを新設した（共用すると同じユーザーの行を上書きして todo-app のデータを壊す）。マイグレーションは `supabase/migrations/20261212000000_create_reading_log_user_data.sql`
 - クラウドから読み込んだデータも、現行の検証ロジック（`parseStorageJson` 等）を通してから使う
-- **マイグレーション適用後の必須手順（Data API への公開）**: SQL Editor で作成したテーブルは、Supabase の Data API に自動では公開されない。Integrations → Data API の設定で対象テーブル（`user_data`）を公開（exposed）にしないと、アプリ（supabase-js / PostgREST）から読み書きできない。RLS ポリシーの設定だけでは不十分で、公開設定がないと同期が無言で失敗する（テンプレート元で実際に発生し解消した事象）。テーブルを追加・再作成したときは必ずこの公開設定まで行うこと
+- **マイグレーション適用後の必須手順（Data API への公開）**: SQL Editor で作成したテーブルは、Supabase の Data API に自動では公開されない。Integrations → Data API の設定で対象テーブル（`reading_log_user_data`）を公開（exposed）にしないと、アプリ（supabase-js / PostgREST）から読み書きできない。RLS ポリシーの設定だけでは不十分で、公開設定がないと同期が無言で失敗する（テンプレート元で実際に発生し解消した事象）。テーブルを追加・再作成したときは必ずこの公開設定まで行うこと
 
 ### 7.4 RLS とセキュリティの前提
 
 - RLS（Row Level Security）で「`auth.uid() = user_id` の行だけ読み書き可」とし、自分のデータしか触れないことを DB 側で担保する
 - フロントに置く公開キー（anon key）は公開される前提のものとして扱う。強い権限を持つ `service_role` キーはフロントに絶対に置かない
 
-### 7.5 同期ルール（接続時に実装する）
+### 7.5 同期ルール
 
-- テンプレート元の同期層（`src/domain/sync.ts`・`src/hooks/useCloudSync.ts`・競合ダイアログ）は、タスク形式に依存していたため reading-log では削除した。接続時は本の形式に合わせて再実装する
+- テンプレート元の同期層（`src/domain/sync.ts`・`src/hooks/useCloudSync.ts`・競合ダイアログ）は、タスク形式に依存していたため reading-log では削除したが、本件（Issue #34）で本の形式に合わせて再実装した
 - 方針はテンプレート元と同じ: 表示はローカルから即時に行い、変更はデバウンスしてクラウドへ保存する。競合は更新日時（`updated_at`）の新しい方を正とする last-write-wins。初回ログイン時は、クラウドが空ならローカルをアップロードし、ローカルに実質的なデータがなければクラウドを取り込み、判定できない場合はデータを捨てずユーザーに確認する。ログアウト時はローカルキャッシュを消してゲスト状態に戻る
 - 同期ルールの判定は純粋関数に集約し、TDD で実装する
 
@@ -173,10 +177,14 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 - 将来 PR プレビューを再導入する場合も、プレビューは **Supabase に接続しない**。プレビュー環境には接続情報（プロジェクト URL・公開キー）を渡さず、ログイン・同期機能は無効化された状態でデプロイする
 - 理由は、未レビューのコードが本番 DB に触らないようにするためである
 
-### 7.7 未決事項・前提
+### 7.7 接続の前提
 
-- **Supabase アカウントでのプロジェクト作成（オーナー作業）が実接続の前提**である。プロジェクト作成後、接続情報（プロジェクト URL と公開キー）をリポジトリ変数 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` に設定すると、本番デプロイでログイン機能が有効になる（deploy.yml 経由）。あわせて Supabase 側で Google ログインの有効化と、マイグレーション（`supabase/migrations/`、接続時に作成）の適用が必要
-- 本件は今後の課題として PROGRESS.md に記録している
+- Supabase プロジェクトは todo-app のもの（ref: `wydjzkcbngpbzndxroqt`）を共用する。Google ログインは同プロジェクトで既に有効化されているが、reading-log のオリジンからのリダイレクトを許可するため、Supabase Auth のリダイレクト URL 許可リストに `https://kitta81.github.io/reading-log/` を追加する必要がある
+- 接続を有効化するには、次のサーバー側・リポジトリ側の適用が必要（Issue #34 にチェックリストあり）。いずれも本 PR の範囲外で、適用後に本番デプロイでログイン機能が有効になる
+  - マイグレーション（`supabase/migrations/20261212000000_create_reading_log_user_data.sql`）の適用
+  - Data API での `reading_log_user_data` テーブルの公開（[7.3](#73-データモデルフェーズ1) 参照）
+  - Supabase Auth のリダイレクト URL 許可リストへの `https://kitta81.github.io/reading-log/` の追加
+  - リポジトリ変数 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` の設定（deploy.yml 経由で本番ビルドにだけ渡される）
 
 ## 8. エラー監視（Sentry）（未接続）
 
@@ -200,7 +208,7 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 
 - 生成手順と差し替えチェックリストは [docs/template.md](template.md) にまとまっている
 - アプリ名・表示名に連動する機械的な置換は、初期化スクリプト（`scripts/init/run.mjs`）で行った。置換計画と適用のロジックは `scripts/init/init.mjs` の純粋関数に切り出し、単体テストで検証する
-- 接続先（Supabase / Sentry 等）はテンプレート元のプロジェクトを共有せず、アプリごとに新規作成する前提とする（reading-log ではいずれも未接続）
+- 接続先（Supabase / Sentry 等）は原則としてアプリごとに新規作成する前提とする。ただし Supabase については、表紙プロキシ（Edge Function `cover-proxy`）と同期の保存先の両方で、todo-app のプロジェクト（ref: `wydjzkcbngpbzndxroqt`）を共用している。共用する場合はテーブル等の資源が衝突しないよう、アプリ専用の名前で分けること（同期の保存先は `reading_log_user_data`）
 
 ## 10. 書誌検索 API
 
