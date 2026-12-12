@@ -9,8 +9,16 @@ interface BookCoverProps {
 // 本の表紙。画像の読み込みに失敗した場合はプレースホルダへフォールバックする
 export function BookCover({ title, coverUrl }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
+  const [prevUrl, setPrevUrl] = useState(coverUrl);
 
-  if (coverUrl === undefined || failed) {
+  // 表紙 URL が変われば、前の URL での失敗を引きずらない
+  // （レンダー中に state を調整する React の公式パターン。effect 内の同期 setState は Lint で禁止されている）
+  if (coverUrl !== prevUrl) {
+    setPrevUrl(coverUrl);
+    setFailed(false);
+  }
+
+  if (!coverUrl || failed) {
     return (
       <Box
         role="img"
@@ -28,7 +36,7 @@ export function BookCover({ title, coverUrl }: BookCoverProps) {
         }}
       >
         <Text size="lg" c="dimmed" fw={600}>
-          {title.charAt(0)}
+          {[...title][0] ?? ''}
         </Text>
       </Box>
     );

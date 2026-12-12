@@ -62,11 +62,12 @@ test('タイトル入力で候補が表示され、選ぶと表紙付きで登�
       ],
     }),
   );
-  // 表紙画像そのものは 1x1 の透明画像で代用する
+  // 表紙画像そのものは 1x1 の透明画像で代用する（デコード可能な完全な GIF にすること。
+  // 途中で切れた GIF は読み込みエラーになり、表紙がプレースホルダへフォールバックする）
   await page.route('https://cover.openbd.jp/**', (route) =>
     route.fulfill({
       contentType: 'image/gif',
-      body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64'),
+      body: Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'),
     }),
   );
 
