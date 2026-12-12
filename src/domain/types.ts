@@ -37,6 +37,15 @@ export interface Book {
 
 export type StatusFilter = 'all' | BookStatus;
 
+// 一覧の並び替え。created: 登録の新しい順、finished: 読了日の新しい順、rating: 評価の高い順
+export type BookSort = 'created' | 'finished' | 'rating';
+
+export const BOOK_SORTS: { key: BookSort; label: string }[] = [
+  { key: 'created', label: '登録順' },
+  { key: 'finished', label: '読了日順' },
+  { key: 'rating', label: '評価順' },
+];
+
 export type Theme = 'light' | 'dark';
 
 export interface BookStorage {

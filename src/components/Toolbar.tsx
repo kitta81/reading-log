@@ -5,12 +5,13 @@ import {
   Collapse,
   Group,
   Menu,
+  NativeSelect,
   SegmentedControl,
   Text,
   TextInput,
 } from '@mantine/core';
-import { BOOK_STATUSES } from '../domain/types';
-import type { StatusFilter } from '../domain/types';
+import { BOOK_SORTS, BOOK_STATUSES } from '../domain/types';
+import type { BookSort, StatusFilter } from '../domain/types';
 import type { ViewSettings } from '../hooks/useViewSettings';
 
 interface ToolbarProps {
@@ -39,6 +40,8 @@ export function Toolbar({
     setStatusFilter,
     query,
     setQuery,
+    sort,
+    setSort,
     searchOpen,
     toggleSearchOpen,
     showStats,
@@ -93,6 +96,14 @@ export function Toolbar({
         aria-label="状態で絞り込み"
         size="sm"
         fullWidth
+        mb="xs"
+      />
+      <NativeSelect
+        value={sort}
+        onChange={(e) => setSort(e.target.value as BookSort)}
+        data={BOOK_SORTS.map((s) => ({ value: s.key, label: s.label }))}
+        aria-label="並び替え"
+        size="sm"
         mb="xs"
       />
       <Collapse expanded={searchOpen} transitionDuration={0}>
