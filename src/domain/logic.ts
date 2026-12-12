@@ -73,7 +73,7 @@ export function computeBookStats(books: Book[], year: number): BookStats {
     byStatus[b.status] += 1;
     if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
       finishedThisYear += 1;
-      const month = Number(b.finishedDate.slice(5, 7));
+      const month = Number(b.finishedDate.split('-')[1]);
       if (month >= 1 && month <= 12) {
         monthlyFinished[month - 1] += 1;
       }
