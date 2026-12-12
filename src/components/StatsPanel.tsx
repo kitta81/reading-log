@@ -25,7 +25,7 @@ export function StatsPanel({ stats, year }: StatsPanelProps) {
         <Text size="sm">
           {year}年の読了 {stats.finishedThisYear} 冊
         </Text>
-        <Box role="img" aria-label={`${year}年の月別読了数: ${summary}`} mt="xs" style={{ overflowX: 'auto' }}>
+        <Box role="img" aria-label={`${year}年の月別読了数: ${summary}`} mt="xs" style={{ overflowX: 'auto' }} tabIndex={0}>
           <Group gap={4} align="flex-end" wrap="nowrap" aria-hidden="true">
             {stats.monthlyFinished.map((count, i) => (
               <Stack key={i} gap={2} align="center" style={{ flex: 1, minWidth: 24 }}>
