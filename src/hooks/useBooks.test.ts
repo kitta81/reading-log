@@ -235,7 +235,22 @@ describe('useBooks', () => {
     expect(saved.updatedAt).toBe('2026-12-03T00:00:00.000Z');
   });
 
-  it('resetToGuest で本の一覧が空になり、ローカルキャッシュも空データで上書きされる', () => {
+  it('adoptData で同じ配列参照でも、更新日時が変われば保存が走る', () => {
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook(wantValues);
+    });
+    const books = result.current.books;
+    act(() => {
+      result.current.adoptData({ books, updatedAt: '2026-12-05T00:00:00.000Z' });
+    });
+    // 同じ配列参照でも、新しい配列として扱われて保存 effect が走ること
+    expect(result.current.dataUpdatedAt).toBe('2026-12-05T00:00:00.000Z');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      updatedAt: string;
+    };
+    expect(saved.updatedAt).toBe('2026-12-05T00:00:00.000Z');
+  });
     const { result } = renderHook(() => useBooks());
     act(() => {
       result.current.addBook(wantValues);
