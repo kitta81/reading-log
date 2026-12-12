@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Book } from '../domain/types';
+import type { Book, StorageData } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
 import { buildBookFields } from '../domain/logic';
 import { loadStorageData, parseStorageJson, saveBooks, serializeBooks } from '../domain/storage';
@@ -104,6 +104,23 @@ export function useBooks() {
     setUndoSnapshot(null);
   };
 
+  // クラウドから取り込んだデータでローカルを置き換える（同期用）。
+  // 更新日時も引き継ぎ、次の保存で同じ日時が刻まれる
+  const adoptData = (data: StorageData) => {
+    setUndoSnapshot(null);
+    pendingUpdatedAt.current = data.updatedAt;
+    setBooks(data.books);
+  };
+
+  // ログアウト時にアカウントのデータを端末に残さず、ゲスト状態に戻す（同期用）。
+  // 空になった一覧は保存 effect が空データとして書き戻す
+  const resetToGuest = () => {
+    setUndoSnapshot(null);
+    setImportError(null);
+    pendingUpdatedAt.current = null;
+    setBooks([]);
+  };
+
   return {
     books,
     dataUpdatedAt,
@@ -115,5 +132,7 @@ export function useBooks() {
     exportBooks,
     importBooks,
     undoDelete,
+    adoptData,
+    resetToGuest,
   };
 }
