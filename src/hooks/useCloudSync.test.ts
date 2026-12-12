@@ -325,7 +325,9 @@ describe('useCloudSync のログイン中の保存', () => {
     await act(async () => {
       resolveFirst();
     });
-    await waitFor(() => expect(client.upsertUserData).toHaveBeenCalledTimes(2));
+    // 1回目の解決で、待っていた2回目の保存が走る
+    await act(async () => undefined);
+    expect(client.upsertUserData).toHaveBeenCalledTimes(2);
     const [, rowB] = client.upsertUserData.mock.calls[1];
     expect(rowB.updatedAt).toBe('2026-12-02T02:00:00.000Z');
     expect(rowB.data.books).toHaveLength(2);

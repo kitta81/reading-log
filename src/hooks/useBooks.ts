@@ -105,11 +105,12 @@ export function useBooks() {
   };
 
   // クラウドから取り込んだデータでローカルを置き換える（同期用）。
-  // 更新日時も引き継ぎ、次の保存で同じ日時が刻まれる
+  // 更新日時も引き継ぎ、次の保存で同じ日時が刻まれる。
+  // 配列はコピーして渡す（同じ参照だと React が変更なしと判断し、保存 effect が走らないため）
   const adoptData = (data: StorageData) => {
     setUndoSnapshot(null);
     pendingUpdatedAt.current = data.updatedAt;
-    setBooks(data.books);
+    setBooks([...data.books]);
   };
 
   // ログアウト時にアカウントのデータを端末に残さず、ゲスト状態に戻す（同期用）。

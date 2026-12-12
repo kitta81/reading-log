@@ -251,6 +251,8 @@ describe('useBooks', () => {
     };
     expect(saved.updatedAt).toBe('2026-12-05T00:00:00.000Z');
   });
+
+  it('resetToGuest で本の一覧が空になり、ローカルキャッシュも空データで上書きされる', () => {
     const { result } = renderHook(() => useBooks());
     act(() => {
       result.current.addBook(wantValues);
