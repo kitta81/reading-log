@@ -8,6 +8,7 @@ interface FakeSdkState {
   sessionUser: { id: string; email?: string } | null;
   row: unknown;
   upsertArgs: unknown;
+  table: string | null;
   oauthArgs: { provider: string; options?: { redirectTo?: string } } | null;
   signedOut: boolean;
   authCallback: ((event: string, session: { user: { id: string; email?: string } } | null) => void) | null;
@@ -20,6 +21,7 @@ function fakeSdkClient() {
     sessionUser: null,
     row: null,
     upsertArgs: null,
+    table: null,
     oauthArgs: null,
     signedOut: false,
     authCallback: null,
@@ -53,13 +55,17 @@ function fakeSdkClient() {
         return {};
       },
     },
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({ data: state.row, error: null }),
+          maybeSingle: async () => {
+            state.table = table;
+            return { data: state.row, error: null };
+          },
         }),
       }),
       upsert: async (values: unknown, options: unknown) => {
+        state.table = table;
         state.upsertArgs = { values, options };
         return { error: null };
       },
@@ -187,7 +193,7 @@ describe('Supabase クライアント基盤', () => {
     await expect(mod.loadSupabaseClient()).resolves.not.toBeNull();
   });
 
-  it('user_data の行が UserDataRow に変換され、ない場合は null', async () => {
+  it('reading_log_user_data の行が UserDataRow に変換され、ない場合は null', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
     const { client, state } = fakeSdkClient();
@@ -201,6 +207,9 @@ describe('Supabase クライアント基盤', () => {
       data,
       updatedAt: '2026-12-01T00:00:00.000Z',
     });
+    // todo-app とプロジェクトを共用するため、専用テーブルを使う
+    // （user_data は todo-app の行と衝突する）
+    expect(state.table).toBe('reading_log_user_data');
     state.row = null;
     await expect(loaded?.fetchUserData('user-1')).resolves.toBeNull();
   });
@@ -227,5 +236,6 @@ describe('Supabase クライアント基盤', () => {
       },
       options: { onConflict: 'user_id' },
     });
+    expect(state.table).toBe('reading_log_user_data');
   });
 });
