@@ -1,12 +1,54 @@
-import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { STORAGE_KEY } from './domain/storage';
 import type { Book } from './domain/types';
 
+const { createClientMock, fakeSupabaseState } = vi.hoisted(() => {
+  const fakeSupabaseState: {
+    sessionUser: { id: string; email?: string } | null;
+    row: unknown;
+    signedOut: boolean;
+  } = { sessionUser: null, row: null, signedOut: false };
+  const client = {
+    auth: {
+      getSession: async () => ({
+        data: { session: fakeSupabaseState.sessionUser ? { user: fakeSupabaseState.sessionUser } : null },
+      }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => undefined } },
+      }),
+      signInWithOAuth: async () => ({}),
+      signOut: async () => {
+        fakeSupabaseState.signedOut = true;
+        return {};
+      },
+    },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: fakeSupabaseState.row, error: null }),
+        }),
+      }),
+      upsert: async () => ({ error: null }),
+    }),
+  };
+  return { createClientMock: vi.fn(() => client), fakeSupabaseState };
+});
+vi.mock('@supabase/supabase-js', () => ({ createClient: createClientMock }));
+
 beforeEach(() => {
   localStorage.clear();
+  // loadSupabaseClient がクライアントをキャッシュするため、テスト間で同じ
+  // フェイクを使い回し、状態だけをテストごとに初期化する
+  fakeSupabaseState.sessionUser = null;
+  fakeSupabaseState.row = null;
+  fakeSupabaseState.signedOut = false;
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -528,4 +570,72 @@ describe('App', () => {
       expect(savedBooks()[0].coverUrl).toBeUndefined();
     });
   });
+});
+
+describe('App のクラウド同期の配線', () => {
+  const stubSupabaseEnv = () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
+  };
+
+  it('ログイン中にログアウトすると本の一覧が空になり、ゲスト状態に戻る', async () => {
+    stubSupabaseEnv();
+    fakeSupabaseState.sessionUser = { id: 'user-1', email: 'a@example.com' };
+    fakeSupabaseState.row = null;
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
+    await user.click(screen.getByRole('button', { name: /^追加$/ }));
+    expect(screen.getByText('坊っちゃん')).toBeVisible();
+
+    const logoutButton = await screen.findByRole('button', { name: 'ログアウト' });
+    await user.click(logoutButton);
+    await waitFor(() =>
+      expect(
+        screen.getByText('本が登録されていません。上のフォームから追加してください。'),
+      ).toBeVisible(),
+    );
+    expect(savedBooks()).toHaveLength(0);
+  });
+
+  it('競合が起きるとダイアログが表示され、クラウドを選ぶと取り込まれる', async () => {
+    stubSupabaseEnv();
+    const localBook: Book = {
+      id: 'local-1',
+      title: 'ローカルの本',
+      author: '著者A',
+      status: 'reading',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    // 更新日時なしのローカルデータ（旧形式相当）を置く
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, books: [localBook] }));
+    const remoteBook: Book = {
+      id: 'remote-1',
+      title: 'クラウドの本',
+      author: '著者B',
+      status: 'finished',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    const remoteData = {
+      version: 2,
+      books: [remoteBook],
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    };
+    fakeSupabaseState.sessionUser = { id: 'user-1', email: 'a@example.com' };
+    fakeSupabaseState.row = {
+      schema_version: 2,
+      data: remoteData,
+      updated_at: '2026-12-01T00:00:00.000Z',
+    };
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      await screen.findByText('データの競合が見つかりました', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'クラウドのデータを残す' }));
+    await waitFor(() => expect(screen.getByText('クラウドの本')).toBeVisible());
+    expect(screen.queryByText('ローカルの本')).not.toBeInTheDocument();
+  }, 15000);
 });
