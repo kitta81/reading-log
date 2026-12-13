@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.2.0...reading-log-v0.3.0) (2026-12-13)
+
+
+### 新機能
+
+* 読書中の本に進捗メモを追加する ([#47](https://github.com/kitta81/reading-log/issues/47)) ([19f1579](https://github.com/kitta81/reading-log/commit/19f1579e1cc94495c7d729036d01676b433dbca5))
+
 ## [0.2.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.1.0...reading-log-v0.2.0) (2026-12-12)
 
 
