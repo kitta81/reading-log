@@ -28,6 +28,7 @@ describe('buildBookFields', () => {
       status: 'want',
       rating: 0,
       finishedDate: '',
+      progress: '',
       memo: '  面白かった ',
     });
     expect(fields.title).toBe('坊っちゃん');
@@ -42,6 +43,7 @@ describe('buildBookFields', () => {
       status: 'want',
       rating: 0,
       finishedDate: '',
+      progress: '',
       memo: '',
     });
     expect(fields.rating).toBeUndefined();
@@ -55,6 +57,7 @@ describe('buildBookFields', () => {
       status: 'finished',
       rating: 4,
       finishedDate: '2026-02-01',
+      progress: '',
       memo: '',
     });
     expect(fields.rating).toBe(4);
@@ -67,6 +70,7 @@ describe('buildBookFields', () => {
       status: 'finished',
       rating: 0,
       finishedDate: '2026-02-01',
+      progress: '',
       memo: '',
     });
     expect(finished.finishedDate).toBe('2026-02-01');
@@ -77,6 +81,7 @@ describe('buildBookFields', () => {
       status: 'reading',
       rating: 0,
       finishedDate: '2026-02-01',
+      progress: '',
       memo: '',
     });
     expect(reading.finishedDate).toBeUndefined();
@@ -89,6 +94,7 @@ describe('buildBookFields', () => {
       status: 'want',
       rating: 0,
       finishedDate: '',
+      progress: '',
       memo: '',
       isbn: '  9784101010016 ',
       coverUrl: 'https://cover.openbd.jp/9784101010016.jpg',
@@ -104,6 +110,7 @@ describe('buildBookFields', () => {
       status: 'want',
       rating: 0,
       finishedDate: '',
+      progress: '',
       memo: '',
       isbn: '  ',
       coverUrl: '',
@@ -117,10 +124,59 @@ describe('buildBookFields', () => {
       status: 'want',
       rating: 0,
       finishedDate: '',
+      progress: '',
       memo: '',
     });
     expect(withoutOptionals.isbn).toBeUndefined();
     expect(withoutOptionals.coverUrl).toBeUndefined();
+  });
+
+  it('状態が「読書中」のときだけ進捗メモを保持し、前後の空白を取り除く', () => {
+    const reading = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'reading',
+      rating: 0,
+      finishedDate: '',
+      progress: '  120ページまで ',
+      memo: '',
+    });
+    expect(reading.progress).toBe('120ページまで');
+
+    const finished = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'finished',
+      rating: 0,
+      finishedDate: '2026-02-01',
+      progress: '120ページまで',
+      memo: '',
+    });
+    expect(finished.progress).toBeUndefined();
+
+    const want = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'want',
+      rating: 0,
+      finishedDate: '',
+      progress: '120ページまで',
+      memo: '',
+    });
+    expect(want.progress).toBeUndefined();
+  });
+
+  it('進捗メモが空（空白のみ含む）なら未設定にする', () => {
+    const fields = buildBookFields({
+      title: '本',
+      author: '',
+      status: 'reading',
+      rating: 0,
+      finishedDate: '',
+      progress: '  ',
+      memo: '',
+    });
+    expect(fields.progress).toBeUndefined();
   });
 });
 
@@ -140,6 +196,12 @@ describe('matchesQuery', () => {
 
   it('どれにも含まれなければ一致しない', () => {
     expect(matchesQuery(target, 'ガリバー')).toBe(false);
+  });
+
+  it('進捗メモも検索の対象になる', () => {
+    const reading = book({ status: 'reading', progress: '第3章まで' });
+    expect(matchesQuery(reading, '第3章')).toBe(true);
+    expect(matchesQuery(reading, '第4章')).toBe(false);
   });
 });
 
