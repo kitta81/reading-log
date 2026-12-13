@@ -99,6 +99,7 @@ export function BookList({
                 status: book.status,
                 rating: book.rating ?? 0,
                 finishedDate: book.finishedDate ?? '',
+                progress: book.progress ?? '',
                 memo: book.memo ?? '',
                 isbn: book.isbn ?? '',
                 coverUrl: book.coverUrl ?? '',
@@ -133,6 +134,11 @@ export function BookList({
                   {book.finishedDate !== undefined && (
                     <Text size="xs" c="dimmed">
                       読了日: {book.finishedDate}
+                    </Text>
+                  )}
+                  {book.progress !== undefined && book.progress !== '' && (
+                    <Text size="xs" c="dimmed">
+                      進捗: {book.progress}
                     </Text>
                   )}
                 </Group>

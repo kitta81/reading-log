@@ -1,6 +1,6 @@
 import type { Book, BookSort, BookStats, BookStatus, StatusFilter } from './types';
 
-// フォームの入力値。評価は 0 = 未設定、読了日とメモは空文字 = 未入力として扱う。
+// フォームの入力値。評価は 0 = 未設定、読了日・進捗メモ・感想メモは空文字 = 未入力として扱う。
 // isbn / coverUrl は候補検索で選んだときだけ入る値で、手入力欄はない
 export interface BookFieldValues {
   title: string;
@@ -8,6 +8,7 @@ export interface BookFieldValues {
   status: BookStatus;
   rating: number;
   finishedDate: string;
+  progress: string;
   memo: string;
   isbn?: string;
   coverUrl?: string;
@@ -16,10 +17,11 @@ export interface BookFieldValues {
 // 本の保存フィールド（id と createdAt を除く部分）
 export type BookFields = Omit<Book, 'id' | 'createdAt'>;
 
-// フォーム入力を保存形式に整える。空白の除去と、状態に応じた読了日の保持を行う。
+// フォーム入力を保存形式に整える。空白の除去と、状態に応じた読了日・進捗メモの保持を行う。
 // 任意項目は「未設定なら undefined」で常にキーを持たせる（編集時に旧値を消せるようにするため）
 export function buildBookFields(values: BookFieldValues): BookFields {
   const memo = values.memo.trim();
+  const progress = values.progress.trim();
   const isbn = (values.isbn ?? '').trim();
   const coverUrl = (values.coverUrl ?? '').trim();
   return {
@@ -29,6 +31,7 @@ export function buildBookFields(values: BookFieldValues): BookFields {
     rating: values.rating >= 1 && values.rating <= 5 ? values.rating : undefined,
     finishedDate:
       values.status === 'finished' && values.finishedDate !== '' ? values.finishedDate : undefined,
+    progress: values.status === 'reading' && progress !== '' ? progress : undefined,
     memo: memo !== '' ? memo : undefined,
     isbn: isbn !== '' ? isbn : undefined,
     coverUrl: coverUrl !== '' ? coverUrl : undefined,
@@ -42,13 +45,14 @@ export function todayString(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-// 検索の一致判定。大文字小文字を区別しない部分一致で、タイトル・著者・メモを対象にする
+// 検索の一致判定。大文字小文字を区別しない部分一致で、タイトル・著者・感想メモ・進捗メモを対象にする
 export function matchesQuery(book: Book, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
   if (book.title.toLowerCase().includes(q)) return true;
   if (book.author.toLowerCase().includes(q)) return true;
-  return (book.memo ?? '').toLowerCase().includes(q);
+  if ((book.memo ?? '').toLowerCase().includes(q)) return true;
+  return (book.progress ?? '').toLowerCase().includes(q);
 }
 
 export interface BookFilterCriteria {

@@ -25,6 +25,8 @@ export interface Book {
   rating?: number;
   // 読了日（YYYY-MM-DD）。状態が「読了」のときだけ保持する
   finishedDate?: string;
+  // 進捗メモ（「120ページまで」等の自由記述）。状態が「読書中」のときだけ保持する
+  progress?: string;
   // 一言感想メモ
   memo?: string;
   // ISBN（13桁）。候補検索で選んだ場合のみ保持する

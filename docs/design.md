@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `src/domain/types.ts` | `Book` / `BookStatus` / `BookSort` / `BOOK_SORTS` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色、並び替えの選択肢） |
 | `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換 |
-| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `todayString` | フォーム入力の保存形式への正規化（読了日の保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計 |
+| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計 |
 | `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
 | `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
 | `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
@@ -59,8 +59,8 @@
 
 ### スキーマの扱い
 
-- 保存データにはバージョン番号を持たせ、現行は v2（`SCHEMA_VERSION = 2`）。保存形式にはデータ全体の最終更新日時（`updatedAt`）を含める（将来のクラウド同期の競合解決のため）
-- v1 → v2 の差分は任意項目（`isbn` / `coverUrl`）の追加のみ。そのため移行は「読み込み時に v1 もそのまま取り込み、次回保存時に v2 形式で書き直す」方式とし、専用の変換処理は持たない。インポートも v1 / v2 の両方を受け付ける
+- 保存データにはバージョン番号を持たせ、現行は v3（`SCHEMA_VERSION = 3`）。保存形式にはデータ全体の最終更新日時（`updatedAt`）を含める（将来のクラウド同期の競合解決のため）
+- v1 → v2 の差分は任意項目（`isbn` / `coverUrl`）、v2 → v3 の差分は任意項目（`progress`）の追加のみ。そのため移行は「読み込み時に v1 / v2 もそのまま取り込み、次回保存時に v3 形式で書き直す」方式とし、専用の変換処理は持たない。インポートも v1 / v2 / v3 のいずれも受け付ける
 - 読み込みとインポートは単一のパース関数 `parseStorageJson` に集約する。形式が不正な要素は個別に除外し、対応しないバージョンのデータは読み込まない
 - 形式を変えるときの作法（バージョン引き上げ・移行テスト・入出力の整合）は [AGENTS.md](../AGENTS.md) の「スキーマ変更の作法」に従う
 
@@ -154,7 +154,7 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 | 列 | 型 | 内容 |
 | --- | --- | --- |
 | `user_id` | uuid（主キー） | 認証ユーザー ID（`auth.users` を参照） |
-| `schema_version` | integer | 保存データのスキーマバージョン（現行は 2） |
+| `schema_version` | integer | 保存データのスキーマバージョン（現行は 3） |
 | `data` | jsonb | スキーマ形式のデータ一式（本の一覧） |
 | `updated_at` | timestamptz | 最終更新日時。同期の競合解決に使う |
 

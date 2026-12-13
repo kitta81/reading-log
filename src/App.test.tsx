@@ -124,6 +124,23 @@ describe('App', () => {
     expect(book.finishedDate).toBe('2026-03-01');
   });
 
+  it('読書中の本に進捗メモを付けて追加でき、一覧に表示される', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('タイトル'), '坊っちゃん');
+    await openAddDetails(user);
+    // 「読みたい」の間は進捗メモの入力欄は出ない
+    expect(screen.queryByLabelText('進捗メモ')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('状態'), 'reading');
+    await user.type(screen.getByLabelText('進捗メモ'), '120ページまで');
+    await user.click(screen.getByRole('button', { name: /^追加$/ }));
+
+    expect(screen.getByText('進捗: 120ページまで')).toBeVisible();
+    const [book] = savedBooks();
+    expect(book.status).toBe('reading');
+    expect(book.progress).toBe('120ページまで');
+  });
+
   it('状態フィルタで絞り込める', async () => {
     const user = userEvent.setup();
     render(<App />);

@@ -28,10 +28,10 @@ beforeEach(() => {
 });
 
 describe('キーとスキーマバージョン', () => {
-  it('保存キーは reading-log 用で、スキーマは v2', () => {
+  it('保存キーは reading-log 用で、スキーマは v3', () => {
     expect(STORAGE_KEY).toBe('reading-log-books');
     expect(THEME_KEY).toBe('reading-log-theme');
-    expect(SCHEMA_VERSION).toBe(2);
+    expect(SCHEMA_VERSION).toBe(3);
   });
 });
 
@@ -81,7 +81,7 @@ describe('保存と読み込み', () => {
     saveBooks([sampleBook]);
     expect(loadBooks()).toEqual([sampleBook]);
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { version: number };
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
   });
 
   it('保存されていない場合は空で開始する', () => {
@@ -93,13 +93,13 @@ describe('保存と読み込み', () => {
     expect(loadStorageData()).toEqual({ books: [], updatedAt: null });
   });
 
-  it('serializeBooks は v2 形式の JSON を返す', () => {
+  it('serializeBooks は v3 形式の JSON を返す', () => {
     const parsed = JSON.parse(serializeBooks([sampleBook], '2026-02-02T00:00:00.000Z')) as {
       version: number;
       books: Book[];
       updatedAt: string;
     };
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.books).toEqual([sampleBook]);
     expect(parsed.updatedAt).toBe('2026-02-02T00:00:00.000Z');
   });
@@ -127,10 +127,10 @@ describe('スキーマ v2 への移行', () => {
     const raw = JSON.stringify({ version: 1, books: [sampleBook] });
     const data = parseStorageJson(raw);
     expect(data?.books).toEqual([sampleBook]);
-    // 読み込んだ本を保存し直すと v2 形式になる
+    // 読み込んだ本を保存し直すと現行（v3）形式になる
     saveBooks(data?.books ?? []);
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { version: number };
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
   });
 
   it('localStorage に残った v1 データも読み込める', () => {
@@ -155,6 +155,42 @@ describe('スキーマ v2 への移行', () => {
   });
 });
 
+describe('スキーマ v3 への移行', () => {
+  const readingBook: Book = {
+    ...sampleBook,
+    status: 'reading',
+    finishedDate: undefined,
+    progress: '120ページまで',
+  };
+
+  it('v3 形式のデータ（progress あり）を読み込める', () => {
+    const raw = JSON.stringify({
+      version: 3,
+      books: [readingBook],
+      updatedAt: '2026-12-14T00:00:00.000Z',
+    });
+    const data = parseStorageJson(raw);
+    expect(data?.books).toEqual([readingBook]);
+  });
+
+  it('v2 形式のデータもそのまま読み込める（移行は保存時に v3 で書き直される）', () => {
+    const raw = JSON.stringify({ version: 2, books: [sampleBook] });
+    const data = parseStorageJson(raw);
+    expect(data?.books).toEqual([sampleBook]);
+    saveBooks(data?.books ?? []);
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { version: number };
+    expect(saved.version).toBe(3);
+  });
+
+  it('progress が文字列でない本は取り除く', () => {
+    const raw = JSON.stringify({
+      version: 3,
+      books: [{ ...readingBook, progress: 120 }],
+    });
+    expect(parseStorageJson(raw)?.books).toEqual([]);
+  });
+});
+
 describe('parseBooksJson', () => {
   it('エクスポート形式の JSON から本の一覧を取り出せる', () => {
     expect(parseBooksJson(serializeBooks([sampleBook]))).toEqual([sampleBook]);
@@ -162,6 +198,11 @@ describe('parseBooksJson', () => {
 
   it('v1 形式の JSON もインポートできる', () => {
     const raw = JSON.stringify({ version: 1, books: [sampleBook] });
+    expect(parseBooksJson(raw)).toEqual([sampleBook]);
+  });
+
+  it('v2 形式の JSON もインポートできる', () => {
+    const raw = JSON.stringify({ version: 2, books: [sampleBook] });
     expect(parseBooksJson(raw)).toEqual([sampleBook]);
   });
 

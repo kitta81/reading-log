@@ -14,6 +14,7 @@ const wantValues: BookFormValues = {
   status: 'want',
   rating: 0,
   finishedDate: '',
+  progress: '',
   memo: '',
 };
 
@@ -25,7 +26,7 @@ describe('useBooks', () => {
     expect(result.current.importError).toBeNull();
   });
 
-  it('addBook で追加され、localStorage に v2 形式で保存される', () => {
+  it('addBook で追加され、localStorage に v3 形式で保存される', () => {
     const { result } = renderHook(() => useBooks());
     let added = false;
     act(() => {
@@ -42,7 +43,7 @@ describe('useBooks', () => {
       version: number;
       books: { title: string }[];
     };
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
     expect(saved.books[0].title).toBe('読みたい本');
   });
 
@@ -65,6 +66,7 @@ describe('useBooks', () => {
         status: 'finished',
         rating: 5,
         finishedDate: '2026-03-01',
+        progress: '',
         memo: '最高',
       });
     });
@@ -72,6 +74,7 @@ describe('useBooks', () => {
       status: 'finished',
       rating: 5,
       finishedDate: '2026-03-01',
+      progress: undefined,
       memo: '最高',
     });
   });
@@ -85,6 +88,7 @@ describe('useBooks', () => {
         status: 'finished',
         rating: 3,
         finishedDate: '2026-03-01',
+        progress: '',
         memo: '',
       });
     });
@@ -96,6 +100,7 @@ describe('useBooks', () => {
         status: 'reading',
         rating: 3,
         finishedDate: '2026-03-01',
+        progress: '',
         memo: '読み直し中',
       });
     });

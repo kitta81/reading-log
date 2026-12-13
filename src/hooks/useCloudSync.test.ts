@@ -93,7 +93,7 @@ describe('useCloudSync の初回同期', () => {
     await waitFor(() => expect(client.upsertUserData).toHaveBeenCalled());
     const [userId, row] = client.upsertUserData.mock.calls[0];
     expect(userId).toBe('user-1');
-    expect(row.schemaVersion).toBe(2);
+    expect(row.schemaVersion).toBe(3);
     expect(row.updatedAt).toBe('2026-12-02T00:00:00.000Z');
     expect(row.data.books).toEqual([localBook]);
     expect(props.onAdoptRemote).not.toHaveBeenCalled();
