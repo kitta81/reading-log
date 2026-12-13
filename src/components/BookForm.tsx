@@ -27,6 +27,7 @@ export const EMPTY_BOOK_VALUES: BookFieldValues = {
   status: 'want',
   rating: 0,
   finishedDate: '',
+  progress: '',
   memo: '',
   isbn: '',
   coverUrl: '',
@@ -41,7 +42,7 @@ interface BookFormProps {
   onCancel?: () => void;
 }
 
-// 本の追加・編集フォーム。詳細項目（著者・状態・評価・読了日・メモ）の折り畳みはこのコンポーネントの中で管理する
+// 本の追加・編集フォーム。詳細項目（著者・状態・評価・読了日・進捗メモ・感想メモ）の折り畳みはこのコンポーネントの中で管理する
 export function BookForm({
   inputRef,
   initialValues,
@@ -55,6 +56,7 @@ export function BookForm({
   const [status, setStatus] = useState<BookStatus>(initial.status);
   const [rating, setRating] = useState(initial.rating);
   const [finishedDate, setFinishedDate] = useState(initial.finishedDate);
+  const [progress, setProgress] = useState(initial.progress);
   const [memo, setMemo] = useState(initial.memo);
   // 候補検索で得た書誌情報。手入力欄はなく、候補を選んだときだけ入る
   const [isbn, setIsbn] = useState(initial.isbn ?? '');
@@ -91,7 +93,12 @@ export function BookForm({
   };
 
   const hasDetails =
-    author !== '' || status !== 'want' || rating > 0 || finishedDate !== '' || memo !== '';
+    author !== '' ||
+    status !== 'want' ||
+    rating > 0 ||
+    finishedDate !== '' ||
+    progress !== '' ||
+    memo !== '';
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -100,13 +107,14 @@ export function BookForm({
       return;
     }
     setTitleError('');
-    if (onSubmit({ title, author, status, rating, finishedDate, memo, isbn, coverUrl })) {
+    if (onSubmit({ title, author, status, rating, finishedDate, progress, memo, isbn, coverUrl })) {
       if (initialValues === undefined) {
         setTitle('');
         setAuthor('');
         setStatus('want');
         setRating(0);
         setFinishedDate('');
+        setProgress('');
         setMemo('');
         setIsbn('');
         setCoverUrl('');
@@ -233,6 +241,17 @@ export function BookForm({
             </Button>
           )}
         </Group>
+        {status === 'reading' && (
+          <TextInput
+            value={progress}
+            onChange={(e) => setProgress(e.target.value)}
+            placeholder="例: 120ページまで／第3章／45%"
+            aria-label="進捗メモ"
+            size="md"
+            mt="xs"
+            style={{ maxWidth: 320 }}
+          />
+        )}
         {status === 'finished' && (
           <TextInput
             type="date"
