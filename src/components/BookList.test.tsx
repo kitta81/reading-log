@@ -81,3 +81,29 @@ describe('BookList の共有ボタン', () => {
     expect(screen.queryByText('共有文をコピーしました')).not.toBeInTheDocument();
   });
 });
+
+describe('BookList の進捗メモ表示', () => {
+  function renderWithProgress(progress: string | undefined) {
+    return render(
+      <MantineProvider>
+        <BookList
+          books={[{ ...book, status: 'reading', progress }]}
+          totalCount={1}
+          onEditingChange={() => undefined}
+          onUpdateBook={() => undefined}
+          onDeleteBook={() => undefined}
+        />
+      </MantineProvider>,
+    );
+  }
+
+  it('進捗メモがある本は「進捗: ○○」と表示される', () => {
+    renderWithProgress('120ページまで');
+    expect(screen.getByText('進捗: 120ページまで')).toBeVisible();
+  });
+
+  it('進捗メモが空文字の本はラベルだけの表示にならない', () => {
+    renderWithProgress('');
+    expect(screen.queryByText(/^進捗:/)).not.toBeInTheDocument();
+  });
+});
