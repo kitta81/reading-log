@@ -5,6 +5,7 @@ import {
   computeBookStats,
   filterBooks,
   matchesQuery,
+  normalizeAnnualGoal,
   todayString,
 } from './logic';
 import { statusLabel } from './types';
@@ -440,5 +441,20 @@ describe('annualGoalProgress', () => {
     expect(annualGoalProgress(3, 0)).toBeNull();
     expect(annualGoalProgress(3, -1)).toBeNull();
     expect(annualGoalProgress(3, 1.5)).toBeNull();
+  });
+});
+
+describe('normalizeAnnualGoal', () => {
+  it('数値と数値文字列の正の整数を目標として受け付ける', () => {
+    expect(normalizeAnnualGoal(12)).toBe(12);
+    expect(normalizeAnnualGoal('12')).toBe(12);
+  });
+
+  it('空文字・0以下・小数・数値でない文字列は未設定にする', () => {
+    expect(normalizeAnnualGoal('')).toBeNull();
+    expect(normalizeAnnualGoal(0)).toBeNull();
+    expect(normalizeAnnualGoal(-1)).toBeNull();
+    expect(normalizeAnnualGoal(1.5)).toBeNull();
+    expect(normalizeAnnualGoal('abc')).toBeNull();
   });
 });

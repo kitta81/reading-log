@@ -126,3 +126,9 @@ export function annualGoalProgress(
     achieved: finishedThisYear >= annualGoal,
   };
 }
+
+// NumberInput の onChange は number | string を返すため、入力値を目標冊数へ正規化する
+export function normalizeAnnualGoal(value: number | string): number | null {
+  const goal = typeof value === 'string' ? Number(value) : value;
+  return Number.isInteger(goal) && goal > 0 ? goal : null;
+}

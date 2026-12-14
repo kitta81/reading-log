@@ -1,5 +1,5 @@
 import { Badge, Box, Group, NumberInput, Paper, Progress, Stack, Text } from '@mantine/core';
-import { annualGoalProgress } from '../domain/logic';
+import { annualGoalProgress, normalizeAnnualGoal } from '../domain/logic';
 import type { BookStats } from '../domain/types';
 
 interface StatsPanelProps {
@@ -34,11 +34,7 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
             label={`${year}年の読了目標`}
             placeholder="未設定"
             value={annualGoal ?? ''}
-            onChange={(value) =>
-              onAnnualGoalChange(
-                typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null,
-              )
-            }
+            onChange={(value) => onAnnualGoalChange(normalizeAnnualGoal(value))}
             min={1}
             step={1}
             allowDecimal={false}

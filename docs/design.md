@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `src/domain/types.ts` | `Book` / `BookStatus` / `BookSort` / `BOOK_SORTS` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色、並び替えの選択肢） |
 | `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` / `loadAnnualGoal` / `saveAnnualGoal` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換、テーマと年間読了目標の保存 |
-| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `annualGoalProgress` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計、年間読了目標の進捗計算 |
+| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `annualGoalProgress` / `normalizeAnnualGoal` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計、年間読了目標の進捗計算と入力正規化 |
 | `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
 | `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
 | `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
