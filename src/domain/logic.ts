@@ -104,3 +104,25 @@ export function computeBookStats(books: Book[], year: number): BookStats {
   }
   return { total: books.length, byStatus, finishedThisYear, monthlyFinished };
 }
+
+export interface AnnualGoalProgress {
+  // 達成率（%）。目標を上回った場合は100を超える
+  percent: number;
+  // 進捗バーに渡す値。0〜100に収める
+  barValue: number;
+  achieved: boolean;
+}
+
+// 年間読了目標に対する進捗。目標が未設定・不正な場合は null
+export function annualGoalProgress(
+  finishedThisYear: number,
+  annualGoal: number | null,
+): AnnualGoalProgress | null {
+  if (annualGoal === null || !Number.isInteger(annualGoal) || annualGoal <= 0) return null;
+  const percent = Math.round((finishedThisYear / annualGoal) * 100);
+  return {
+    percent,
+    barValue: Math.min(100, Math.max(0, percent)),
+    achieved: finishedThisYear >= annualGoal,
+  };
+}

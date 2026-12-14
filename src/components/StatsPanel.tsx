@@ -1,19 +1,23 @@
-import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { Badge, Box, Group, NumberInput, Paper, Progress, Stack, Text } from '@mantine/core';
+import { annualGoalProgress } from '../domain/logic';
 import type { BookStats } from '../domain/types';
 
 interface StatsPanelProps {
   stats: BookStats | undefined;
   year: number;
+  annualGoal: number | null;
+  onAnnualGoalChange: (goal: number | null) => void;
 }
 
 // 棒グラフの最大の高さ（px）
 const CHART_MAX_HEIGHT = 64;
 
-// 統計パネル。状態別の冊数と今年の読了数、月別読了数のグラフを表示する
-export function StatsPanel({ stats, year }: StatsPanelProps) {
+// 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフを表示する
+export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   if (stats === undefined) return null;
   const max = Math.max(...stats.monthlyFinished, 0);
   const summary = stats.monthlyFinished.map((count, i) => `${i + 1}月${count}冊`).join('、');
+  const goalProgress = annualGoalProgress(stats.finishedThisYear, annualGoal);
   return (
     <Paper withBorder p="sm" radius="md" mb="sm" role="region" aria-label="統計情報">
       <Stack gap={4}>
@@ -25,7 +29,55 @@ export function StatsPanel({ stats, year }: StatsPanelProps) {
         <Text size="sm">
           {year}年の読了 {stats.finishedThisYear} 冊
         </Text>
-        <Box role="img" aria-label={`${year}年の月別読了数: ${summary}`} mt="xs" style={{ overflowX: 'auto' }} tabIndex={0}>
+        <Group align="flex-end" gap="sm" mt="xs">
+          <NumberInput
+            label={`${year}年の読了目標`}
+            placeholder="未設定"
+            value={annualGoal ?? ''}
+            onChange={(value) =>
+              onAnnualGoalChange(
+                typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null,
+              )
+            }
+            min={1}
+            step={1}
+            allowDecimal={false}
+            w={180}
+          />
+          {goalProgress === null && (
+            <Text size="sm" c="dimmed">
+              目標を設定すると進捗バーが表示されます
+            </Text>
+          )}
+        </Group>
+        {goalProgress !== null && annualGoal !== null && (
+          <Stack gap={4}>
+            <Group gap="xs">
+              <Text size="sm">
+                {year}年の読了目標 {stats.finishedThisYear} / {annualGoal} 冊（
+                {goalProgress.percent}%）
+              </Text>
+              {goalProgress.achieved && (
+                <Badge color="green" variant="light">
+                  目標達成
+                </Badge>
+              )}
+            </Group>
+            <Progress
+              value={goalProgress.barValue}
+              aria-label={`${year}年の読了目標の進捗`}
+              size="lg"
+              radius="xl"
+            />
+          </Stack>
+        )}
+        <Box
+          role="img"
+          aria-label={`${year}年の月別読了数: ${summary}`}
+          mt="xs"
+          style={{ overflowX: 'auto' }}
+          tabIndex={0}
+        >
           <Group gap={4} align="flex-end" wrap="nowrap" aria-hidden="true">
             {stats.monthlyFinished.map((count, i) => (
               <Stack key={i} gap={2} align="center" style={{ flex: 1, minWidth: 24 }}>

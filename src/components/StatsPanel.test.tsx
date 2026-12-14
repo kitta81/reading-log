@@ -60,7 +60,7 @@ describe('StatsPanel の月別グラフ', () => {
 describe('StatsPanel の年間読了目標', () => {
   it('目標と今年の読了数から進捗バーと達成率を表示する', () => {
     renderPanel(stats, 12);
-    expect(screen.getByLabelText('2026年の読了目標')).toHaveValue(12);
+    expect(screen.getByLabelText('2026年の読了目標')).toHaveValue('12');
     expect(screen.getByText('2026年の読了目標 3 / 12 冊（25%）')).toBeVisible();
     expect(screen.getByRole('progressbar', { name: '2026年の読了目標の進捗' })).toHaveAttribute(
       'aria-valuenow',
@@ -70,7 +70,7 @@ describe('StatsPanel の年間読了目標', () => {
 
   it('目標が未設定の場合は入力欄だけを表示し、進捗バーは表示しない', () => {
     renderPanel();
-    expect(screen.getByLabelText('2026年の読了目標')).toHaveValue(null);
+    expect(screen.getByLabelText('2026年の読了目標')).toHaveValue('');
     expect(screen.getByText('目標を設定すると進捗バーが表示されます')).toBeVisible();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });

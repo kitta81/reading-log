@@ -2,6 +2,7 @@ import type { Book, BookStorage, StorageData, Theme } from './types';
 
 export const STORAGE_KEY = 'reading-log-books';
 export const THEME_KEY = 'reading-log-theme';
+export const ANNUAL_GOAL_KEY = 'reading-log-annual-goal';
 
 export const SCHEMA_VERSION = 3;
 
@@ -105,4 +106,29 @@ export function serializeBooks(
 export function saveBooks(books: Book[], updatedAt: string = new Date().toISOString()): void {
   const data: BookStorage = { version: SCHEMA_VERSION, books, updatedAt };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// 年間読了目標は本データとは別のキーで持つ（テーマと同じ扱い）。
+// スキーマ v3 とインポート / エクスポート形式には影響しない
+export function loadAnnualGoal(): number | null {
+  try {
+    const raw = localStorage.getItem(ANNUAL_GOAL_KEY);
+    if (raw === null) return null;
+    const goal = Number(raw);
+    return Number.isInteger(goal) && goal > 0 ? goal : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAnnualGoal(goal: number | null): void {
+  try {
+    if (goal !== null && Number.isInteger(goal) && goal > 0) {
+      localStorage.setItem(ANNUAL_GOAL_KEY, String(goal));
+    } else {
+      localStorage.removeItem(ANNUAL_GOAL_KEY);
+    }
+  } catch {
+    // 保存に失敗しても表示と操作は続ける
+  }
 }

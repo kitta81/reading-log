@@ -17,8 +17,8 @@
 | ファイル | 主な要素 | 責務 |
 | --- | --- | --- |
 | `src/domain/types.ts` | `Book` / `BookStatus` / `BookSort` / `BOOK_SORTS` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色、並び替えの選択肢） |
-| `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換 |
-| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計 |
+| `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` / `loadAnnualGoal` / `saveAnnualGoal` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換、テーマと年間読了目標の保存 |
+| `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `matchesQuery` / `computeBookStats` / `annualGoalProgress` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計、年間読了目標の進捗計算 |
 | `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
 | `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
 | `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
@@ -33,7 +33,7 @@
 | `src/hooks/useViewSettings.ts` | `useViewSettings` | 表示設定（状態フィルタ・検索クエリ・並び替え・検索欄の開閉・統計表示）の状態管理。Toolbar と表示計算の両方から使うためフックに束ねる |
 | `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する。タイトル入力に連動する書誌候補の表示と、候補選択による自動入力（タイトル・著者・ISBN・表紙）も担う |
 | `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・並び替え・検索・統計表示切替、エクスポート/インポート。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
-| `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数、月別読了数の棒グラフ） |
+| `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数、年間読了目標の入力と進捗バー、月別読了数の棒グラフ） |
 | `src/components/BookCover.tsx` | `BookCover` | 本の表紙。表紙 URL がある本は画像を表示し、読み込みに失敗した場合はプレースホルダへフォールバックする。表紙がない本はタイトルの頭文字を置いたプレースホルダ（背表紙風のライン付き）を表示する |
 | `src/components/BookList.tsx` | `BookList` | 本の一覧の各行。表紙は `BookCover` に委譲する。編集フォームの切り替えを内部状態として持ち、編集中かどうかを親へ通知する |
 | `src/App.tsx` | `App` コンポーネント | 組み立て専用。全体にまたがる状態（テーマ、ショートカット一覧の開閉）とキーボードショートカットの抑止フラグだけを持ち、`useBooks`・`useViewSettings` と各コンポーネントを組み合わせる |
@@ -54,6 +54,7 @@
   - App に残すのは、全体にまたがる状態（テーマ、ショートカット一覧の開閉）と、キーボードショートカットの抑止に使うフラグ（編集中。子コンポーネントからコールバックで通知を受ける）だけとする
 - 初期状態は `loadStorageData` で localStorage から読み込む。本が変わるたびに `useEffect` で保存する（初回レンダリングでは保存しない。読み込んだデータをそのまま書き戻さないため）
 - テーマは専用の localStorage キー（`reading-log-theme`）に保存する
+- 年間読了目標も専用の localStorage キー（`reading-log-annual-goal`）に正の整数として保存する。本データのスキーマ v3 には含めず、インポート / エクスポートとクラウド同期の対象にもしない。未設定・解除時はキーを削除し、不正な保存値は未設定として扱う。状態は App が持ち、統計パネルへ値と変更コールバックを渡す
 - 削除の取り消し（Undo）はスナップショット方式。削除前の本の配列を state に保持し、5秒のタイマーで破棄する。削除以外の変更ではスナップショットを破棄する。インポートも同じ仕組みで取り消せる
 - 保存処理は失敗しても例外を外へ出さない（容量超過などでもアプリを止めない）
 

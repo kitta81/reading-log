@@ -12,7 +12,7 @@ import {
 } from '@mantine/core';
 import type { Theme } from './domain/types';
 import { computeBookStats, filterBooks, todayString } from './domain/logic';
-import { THEME_KEY, loadTheme } from './domain/storage';
+import { THEME_KEY, loadAnnualGoal, loadTheme, saveAnnualGoal } from './domain/storage';
 import { useAuth } from './hooks/useAuth';
 import { useBooks } from './hooks/useBooks';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -70,6 +70,7 @@ export default function App() {
   // App に残す画面側の状態は、全体にまたがるもの（テーマ、ショートカット一覧の開閉）と、
   // キーボードショートカットの抑止に使うフラグだけ。フラグは子コンポーネントから通知を受ける
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const [annualGoal, setAnnualGoal] = useState<number | null>(loadAnnualGoal);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [bookEditing, setBookEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,6 +120,10 @@ export default function App() {
   }, [theme]);
 
   const year = Number(todayString().slice(0, 4));
+  const handleAnnualGoalChange = (goal: number | null) => {
+    setAnnualGoal(goal);
+    saveAnnualGoal(goal);
+  };
   // 統計はパネル表示中のみ計算する
   const stats = showStats ? computeBookStats(books, year) : undefined;
   const visibleBooks = filterBooks(books, { status: statusFilter, query, sort });
@@ -192,7 +197,12 @@ export default function App() {
           onImportFile={importBooks}
           importError={importError}
         />
-        <StatsPanel stats={stats} year={year} />
+        <StatsPanel
+          stats={stats}
+          year={year}
+          annualGoal={annualGoal}
+          onAnnualGoalChange={handleAnnualGoalChange}
+        />
         {undoSnapshot !== null && (
           <Paper withBorder p="xs" radius="md" mb="md" role="alert">
             <Group justify="space-between">
