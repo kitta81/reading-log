@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.3.0...reading-log-v0.4.0) (2026-12-14)
+
+
+### 新機能
+
+* 年間読了目標と進捗バーを追加する ([#52](https://github.com/kitta81/reading-log/issues/52)) ([8885817](https://github.com/kitta81/reading-log/commit/8885817b8ac18a653360e823af2617145526cd33))
+
 ## [0.3.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.2.0...reading-log-v0.3.0) (2026-12-13)
 
 
