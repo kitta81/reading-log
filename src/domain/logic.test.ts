@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { buildBookFields, computeBookStats, filterBooks, matchesQuery, todayString } from './logic';
+import {
+  annualGoalProgress,
+  buildBookFields,
+  computeBookStats,
+  filterBooks,
+  matchesQuery,
+  todayString,
+} from './logic';
 import { statusLabel } from './types';
 import type { Book, BookStatus } from './types';
 
@@ -408,5 +415,30 @@ describe('statusLabel', () => {
 
   it('未知の状態ではそのまま返す', () => {
     expect(statusLabel('unknown' as BookStatus)).toBe('unknown');
+  });
+});
+
+describe('annualGoalProgress', () => {
+  it('今年の読了数と目標から達成率とバーの値を計算する', () => {
+    expect(annualGoalProgress(3, 12)).toEqual({
+      percent: 25,
+      barValue: 25,
+      achieved: false,
+    });
+  });
+
+  it('目標を上回っても達成率は実績どおりで、バーは100で止まる', () => {
+    expect(annualGoalProgress(15, 12)).toEqual({
+      percent: 125,
+      barValue: 100,
+      achieved: true,
+    });
+  });
+
+  it('目標が未設定または不正な場合は進捗を返さない', () => {
+    expect(annualGoalProgress(3, null)).toBeNull();
+    expect(annualGoalProgress(3, 0)).toBeNull();
+    expect(annualGoalProgress(3, -1)).toBeNull();
+    expect(annualGoalProgress(3, 1.5)).toBeNull();
   });
 });
