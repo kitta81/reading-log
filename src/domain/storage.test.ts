@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  ANNUAL_GOAL_KEY,
+  loadAnnualGoal,
   loadBooks,
   loadStorageData,
   parseBooksJson,
   parseStorageJson,
+  saveAnnualGoal,
   saveBooks,
   serializeBooks,
   SCHEMA_VERSION,
@@ -208,5 +211,38 @@ describe('parseBooksJson', () => {
 
   it('形式が不正なら null を返す', () => {
     expect(parseBooksJson('{}')).toBeNull();
+  });
+});
+
+describe('年間読了目標の保存', () => {
+  it('専用キーに保存して読み込める', () => {
+    expect(ANNUAL_GOAL_KEY).toBe('reading-log-annual-goal');
+    saveAnnualGoal(24);
+    expect(localStorage.getItem(ANNUAL_GOAL_KEY)).toBe('24');
+    expect(loadAnnualGoal()).toBe(24);
+  });
+
+  it('未設定の場合は null を返す', () => {
+    expect(loadAnnualGoal()).toBeNull();
+  });
+
+  it('null を保存すると目標を解除する', () => {
+    saveAnnualGoal(12);
+    saveAnnualGoal(null);
+    expect(localStorage.getItem(ANNUAL_GOAL_KEY)).toBeNull();
+    expect(loadAnnualGoal()).toBeNull();
+  });
+
+  it('不正な保存値は未設定として扱う', () => {
+    for (const raw of ['0', '-1', '1.5', 'abc', '']) {
+      localStorage.setItem(ANNUAL_GOAL_KEY, raw);
+      expect(loadAnnualGoal()).toBeNull();
+    }
+  });
+
+  it('不正な目標を保存しようとすると解除として扱う', () => {
+    saveAnnualGoal(12);
+    saveAnnualGoal(0);
+    expect(loadAnnualGoal()).toBeNull();
   });
 });

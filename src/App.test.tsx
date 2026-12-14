@@ -197,6 +197,20 @@ describe('App', () => {
     expect(panel.getByText(`${year}年の読了 1 冊`)).toBeVisible();
   });
 
+  it('統計パネルで年間読了目標を設定すると保存され進捗が表示される', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const year = new Date().getFullYear();
+    await user.click(screen.getByRole('button', { name: '統計を表示' }));
+    const panel = within(screen.getByRole('region', { name: '統計情報' }));
+    await user.type(panel.getByLabelText(`${year}年の読了目標`), '12');
+    expect(localStorage.getItem('reading-log-annual-goal')).toBe('12');
+    expect(panel.getByText(`${year}年の読了目標 0 / 12 冊（0%）`)).toBeVisible();
+    expect(
+      panel.getByRole('progressbar', { name: `${year}年の読了目標の進捗` }),
+    ).toBeVisible();
+  });
+
   it('編集して保存できる', async () => {
     const user = userEvent.setup();
     render(<App />);
