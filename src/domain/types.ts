@@ -69,4 +69,6 @@ export interface BookStats {
   finishedThisYear: number;
   // 月別読了数。index 0 が1月。数えるのは「読了」状態で読了日がその月の本
   monthlyFinished: number[];
+  // 評価別の冊数。index 0 が未評価、1〜5 が★1〜5。対象は全ての本
+  byRating: number[];
 }
