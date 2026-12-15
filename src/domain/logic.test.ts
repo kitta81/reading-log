@@ -396,6 +396,30 @@ describe('computeBookStats', () => {
     expect(stats.monthlyFinished[0]).toBe(1);
   });
 
+  it('評価別の冊数は、★1〜5と未評価を全ての本について数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'reading', rating: 3 }),
+        book({ status: 'want', rating: 1 }),
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'want', rating: undefined }),
+      ],
+      2026,
+    );
+    // index 0 が未評価、1〜5 が★1〜5
+    expect(stats.byRating).toEqual([2, 1, 0, 1, 0, 2]);
+  });
+
+  it('範囲外・非整数の評価は未評価として数える', () => {
+    const stats = computeBookStats(
+      [book({ rating: 0 }), book({ rating: 6 }), book({ rating: 2.5 }), book({ rating: 4 })],
+      2026,
+    );
+    expect(stats.byRating).toEqual([3, 0, 0, 0, 1, 0]);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -403,6 +427,7 @@ describe('computeBookStats', () => {
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      byRating: [0, 0, 0, 0, 0, 0],
     });
   });
 });
