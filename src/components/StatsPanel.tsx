@@ -12,11 +12,18 @@ interface StatsPanelProps {
 // 棒グラフの最大の高さ（px）
 const CHART_MAX_HEIGHT = 64;
 
-// 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフを表示する
+// 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
+// 評価別の冊数分布を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   if (stats === undefined) return null;
   const max = Math.max(...stats.monthlyFinished, 0);
   const summary = stats.monthlyFinished.map((count, i) => `${i + 1}月${count}冊`).join('、');
+  const ratingRows = [5, 4, 3, 2, 1, 0].map((rating) => ({
+    label: rating === 0 ? '未評価' : `★${rating}`,
+    count: stats.byRating[rating] ?? 0,
+  }));
+  const ratingMax = Math.max(...ratingRows.map((row) => row.count), 0);
+  const ratingSummary = ratingRows.map((row) => `${row.label}: ${row.count}冊`).join('、');
   const goalProgress = annualGoalProgress(stats.finishedThisYear, annualGoal);
   return (
     <Paper withBorder p="sm" radius="md" mb="sm" role="region" aria-label="統計情報">
@@ -94,6 +101,32 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
               </Stack>
             ))}
           </Group>
+        </Box>
+        <Box role="img" aria-label={`評価別の冊数: ${ratingSummary}`} mt="xs">
+          <Stack gap={2} aria-hidden="true">
+            {ratingRows.map((row) => (
+              <Group key={row.label} gap="xs" wrap="nowrap">
+                <Text size="xs" w={40} ta="right">
+                  {row.label}
+                </Text>
+                <Box style={{ flex: 1 }}>
+                  <Box
+                    w={ratingMax === 0 ? 2 : `${Math.max(1, (row.count / ratingMax) * 100)}%`}
+                    h={12}
+                    bg={
+                      row.count > 0
+                        ? 'var(--mantine-color-yellow-filled)'
+                        : 'var(--mantine-color-gray-light)'
+                    }
+                    style={{ borderRadius: 2 }}
+                  />
+                </Box>
+                <Text size="xs" w={48}>
+                  {row.count} 冊
+                </Text>
+              </Group>
+            ))}
+          </Stack>
         </Box>
       </Stack>
     </Paper>

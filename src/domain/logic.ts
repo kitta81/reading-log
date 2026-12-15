@@ -92,8 +92,15 @@ export function computeBookStats(books: Book[], year: number): BookStats {
   const byStatus: Record<BookStatus, number> = { want: 0, reading: 0, finished: 0 };
   let finishedThisYear = 0;
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
+  const byRating: number[] = Array.from({ length: 6 }, () => 0);
   for (const b of books) {
     byStatus[b.status] += 1;
+    // 範囲外・非整数の評価は未評価として数える（インポート経由の不正値対策）
+    const rating =
+      b.rating !== undefined && Number.isInteger(b.rating) && b.rating >= 1 && b.rating <= 5
+        ? b.rating
+        : 0;
+    byRating[rating] += 1;
     if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
       finishedThisYear += 1;
       const month = Number(b.finishedDate.split('-')[1]);
@@ -102,7 +109,7 @@ export function computeBookStats(books: Book[], year: number): BookStats {
       }
     }
   }
-  return { total: books.length, byStatus, finishedThisYear, monthlyFinished };
+  return { total: books.length, byStatus, finishedThisYear, monthlyFinished, byRating };
 }
 
 export interface AnnualGoalProgress {

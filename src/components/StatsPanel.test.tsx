@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { describe, it, expect, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
@@ -10,6 +10,7 @@ const stats: BookStats = {
   byStatus: { want: 0, reading: 0, finished: 3 },
   finishedThisYear: 3,
   monthlyFinished: [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+  byRating: [0, 0, 0, 1, 1, 1],
 };
 
 function renderPanel(
@@ -39,10 +40,11 @@ describe('StatsPanel の月別グラフ', () => {
 
   it('各月の読了数が棒の上に表示される', () => {
     renderPanel();
+    const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
     // 1月2冊、5月1冊、それ以外の10か月は0冊
-    expect(screen.getByText('2')).toBeVisible();
-    expect(screen.getByText('1')).toBeVisible();
-    expect(screen.getAllByText('0')).toHaveLength(10);
+    expect(chart.getByText('2')).toBeVisible();
+    expect(chart.getByText('1')).toBeVisible();
+    expect(chart.getAllByText('0')).toHaveLength(10);
   });
 
   it('読了数が0の月も欠けずに表示される', () => {
@@ -51,9 +53,37 @@ describe('StatsPanel の月別グラフ', () => {
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      byRating: [0, 0, 0, 0, 0, 0],
     });
-    expect(screen.getByRole('img', { name: /2026年の月別読了数/ })).toBeVisible();
-    expect(screen.getAllByText('0')).toHaveLength(12);
+    const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
+    expect(chart.getAllByText('0')).toHaveLength(12);
+  });
+});
+
+describe('StatsPanel の評価別分布', () => {
+  it('★5〜★1と未評価の冊数が表示される', () => {
+    renderPanel();
+    const chart = within(
+      screen.getByRole('img', { name: '評価別の冊数: ★5: 1冊、★4: 1冊、★3: 1冊、★2: 0冊、★1: 0冊、未評価: 0冊' }),
+    );
+    for (const label of ['★5', '★4', '★3', '★2', '★1', '未評価']) {
+      expect(chart.getByText(label)).toBeVisible();
+    }
+    // ★5・★4・★3 が各1冊、★2・★1・未評価が各0冊
+    expect(chart.getAllByText('1 冊')).toHaveLength(3);
+    expect(chart.getAllByText('0 冊')).toHaveLength(3);
+  });
+
+  it('本が0冊でも分布がすべて0で表示される', () => {
+    renderPanel({
+      total: 0,
+      byStatus: { want: 0, reading: 0, finished: 0 },
+      finishedThisYear: 0,
+      monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      byRating: [0, 0, 0, 0, 0, 0],
+    });
+    const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
+    expect(chart.getAllByText('0 冊')).toHaveLength(6);
   });
 });
 
