@@ -23,7 +23,7 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
     count: stats.byRating[rating] ?? 0,
   }));
   const ratingMax = Math.max(...ratingRows.map((row) => row.count), 0);
-  const ratingSummary = ratingRows.map((row) => `${row.label}${row.count}冊`).join('、');
+  const ratingSummary = ratingRows.map((row) => `${row.label}: ${row.count}冊`).join('、');
   const goalProgress = annualGoalProgress(stats.finishedThisYear, annualGoal);
   return (
     <Paper withBorder p="sm" radius="md" mb="sm" role="region" aria-label="統計情報">
