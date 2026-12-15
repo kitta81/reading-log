@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.4.0...reading-log-v0.5.0) (2026-12-15)
+
+
+### 新機能
+
+* 統計に評価別の冊数分布を追加する ([#56](https://github.com/kitta81/reading-log/issues/56)) ([e763015](https://github.com/kitta81/reading-log/commit/e7630158e430748fe25b6bfb8ca9533279ccd8d6))
+
 ## [0.4.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.3.0...reading-log-v0.4.0) (2026-12-14)
 
 
