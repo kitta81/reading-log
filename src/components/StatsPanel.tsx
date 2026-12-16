@@ -139,9 +139,9 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
               読了した本がまだありません
             </Text>
           ) : (
-            <ol style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+            <ol role="list" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
               {topAuthors.map((entry, i) => (
-                <li key={entry.author}>
+                <li key={entry.author} role="listitem">
                   <Group gap="xs" wrap="nowrap">
                     <Text size="sm" style={{ flex: 1 }}>
                       {i + 1}位 {entry.author} {entry.count} 冊
