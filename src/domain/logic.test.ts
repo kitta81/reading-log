@@ -420,6 +420,34 @@ describe('computeBookStats', () => {
     expect(stats.byRating).toEqual([3, 0, 0, 0, 1, 0]);
   });
 
+  it('著者別ランキングは読了のみを数え、冊数降順・同数は著者名昇順に並ぶ', () => {
+    const stats = computeBookStats(
+      [
+        book({ author: 'いとう', status: 'finished' }),
+        book({ author: 'いとう', status: 'finished' }),
+        book({ author: ' あおき ', status: 'finished' }),
+        book({ author: 'あおき', status: 'finished' }),
+        book({ author: 'うえだ', status: 'finished' }),
+        book({ author: 'うえだ', status: 'finished' }),
+        book({ author: 'うえだ', status: 'finished' }),
+        // 読了以外は数えない
+        book({ author: 'えんどう', status: 'reading' }),
+        book({ author: 'えんどう', status: 'reading' }),
+        book({ author: 'えんどう', status: 'want' }),
+        book({ author: 'あおき', status: 'reading' }),
+        // 著者未入力（空白のみを含む）はランキングに入らない
+        book({ author: '', status: 'finished' }),
+        book({ author: '  ', status: 'finished' }),
+      ],
+      2026,
+    );
+    expect(stats.authorRanking).toEqual([
+      { author: 'うえだ', count: 3 },
+      { author: 'あおき', count: 2 },
+      { author: 'いとう', count: 2 },
+    ]);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -428,6 +456,7 @@ describe('computeBookStats', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
+      authorRanking: [],
     });
   });
 });
