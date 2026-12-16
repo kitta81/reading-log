@@ -11,6 +11,14 @@ const stats: BookStats = {
   finishedThisYear: 3,
   monthlyFinished: [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
   byRating: [0, 0, 0, 1, 1, 1],
+  authorRanking: [
+    { author: 'うえだ', count: 3 },
+    { author: 'あおき', count: 2 },
+    { author: 'いとう', count: 2 },
+    { author: 'えんどう', count: 1 },
+    { author: 'おおた', count: 1 },
+    { author: 'かとう', count: 1 },
+  ],
 };
 
 function renderPanel(
@@ -54,6 +62,7 @@ describe('StatsPanel の月別グラフ', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
+      authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
     expect(chart.getAllByText('0')).toHaveLength(12);
@@ -81,9 +90,33 @@ describe('StatsPanel の評価別分布', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
+      authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
     expect(chart.getAllByText('0 冊')).toHaveLength(6);
+  });
+});
+
+describe('StatsPanel の著者別読了ランキング', () => {
+  it('上位5著者が順位・著者名・冊数付きで順番どおりに表示される', () => {
+    renderPanel();
+    expect(screen.getByText('著者別読了ランキング')).toBeVisible();
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      '1位 うえだ 3 冊',
+      '2位 あおき 2 冊',
+      '3位 いとう 2 冊',
+      '4位 えんどう 1 冊',
+      '5位 おおた 1 冊',
+    ]);
+    expect(screen.queryByText(/かとう/)).not.toBeInTheDocument();
+  });
+
+  it('ランキング対象がない場合は空状態を表示する', () => {
+    renderPanel({ ...stats, authorRanking: [] });
+    expect(screen.getByText('著者別読了ランキング')).toBeVisible();
+    expect(screen.getByText('読了した本がまだありません')).toBeVisible();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
 });
 
