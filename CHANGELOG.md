@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.5.0...reading-log-v0.6.0) (2026-12-16)
+
+
+### 新機能
+
+* 統計に著者別の読了冊数ランキングを追加する ([#59](https://github.com/kitta81/reading-log/issues/59)) ([603b92a](https://github.com/kitta81/reading-log/commit/603b92a8a604e7abe6c44158f7ee8e2196aff9eb))
+
 ## [0.5.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.4.0...reading-log-v0.5.0) (2026-12-15)
 
 
