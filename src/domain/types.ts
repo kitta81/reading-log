@@ -63,6 +63,12 @@ export interface StorageData {
   updatedAt: string | null;
 }
 
+// 著者別読了ランキングの1行。対象は「読了」状態で著者が入力されている本のみ
+export interface AuthorRankingEntry {
+  author: string;
+  count: number;
+}
+
 export interface BookStats {
   total: number;
   byStatus: Record<BookStatus, number>;
@@ -71,4 +77,6 @@ export interface BookStats {
   monthlyFinished: number[];
   // 評価別の冊数。index 0 が未評価、1〜5 が★1〜5。対象は全ての本
   byRating: number[];
+  // 著者別読了ランキング。冊数降順、同数は著者名昇順（文字列比較）
+  authorRanking: AuthorRankingEntry[];
 }

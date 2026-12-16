@@ -93,6 +93,7 @@ export function computeBookStats(books: Book[], year: number): BookStats {
   let finishedThisYear = 0;
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
+  const finishedByAuthor = new Map<string, number>();
   for (const b of books) {
     byStatus[b.status] += 1;
     // 範囲外・非整数の評価は未評価として数える（インポート経由の不正値対策）
@@ -101,6 +102,12 @@ export function computeBookStats(books: Book[], year: number): BookStats {
         ? b.rating
         : 0;
     byRating[rating] += 1;
+    if (b.status === 'finished') {
+      const author = b.author.trim();
+      if (author !== '') {
+        finishedByAuthor.set(author, (finishedByAuthor.get(author) ?? 0) + 1);
+      }
+    }
     if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
       finishedThisYear += 1;
       const month = Number(b.finishedDate.split('-')[1]);
@@ -109,7 +116,21 @@ export function computeBookStats(books: Book[], year: number): BookStats {
       }
     }
   }
-  return { total: books.length, byStatus, finishedThisYear, monthlyFinished, byRating };
+  // 冊数降順、同数は著者名昇順（文字列比較）で決定的に並べる
+  const authorRanking = [...finishedByAuthor.entries()]
+    .map(([author, count]) => ({ author, count }))
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
+    });
+  return {
+    total: books.length,
+    byStatus,
+    finishedThisYear,
+    monthlyFinished,
+    byRating,
+    authorRanking,
+  };
 }
 
 export interface AnnualGoalProgress {

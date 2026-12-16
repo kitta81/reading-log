@@ -13,7 +13,7 @@ interface StatsPanelProps {
 const CHART_MAX_HEIGHT = 64;
 
 // 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
-// 評価別の冊数分布を表示する
+// 評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   if (stats === undefined) return null;
   const max = Math.max(...stats.monthlyFinished, 0);
@@ -25,6 +25,8 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
   const ratingMax = Math.max(...ratingRows.map((row) => row.count), 0);
   const ratingSummary = ratingRows.map((row) => `${row.label}: ${row.count}冊`).join('、');
   const goalProgress = annualGoalProgress(stats.finishedThisYear, annualGoal);
+  const topAuthors = stats.authorRanking.slice(0, 5);
+  const authorMax = Math.max(...topAuthors.map((entry) => entry.count), 0);
   return (
     <Paper withBorder p="sm" radius="md" mb="sm" role="region" aria-label="統計情報">
       <Stack gap={4}>
@@ -127,6 +129,36 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
               </Group>
             ))}
           </Stack>
+        </Box>
+        <Box mt="xs">
+          <Text size="sm" fw={600}>
+            著者別読了ランキング
+          </Text>
+          {topAuthors.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              読了した本がまだありません
+            </Text>
+          ) : (
+            <ol style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+              {topAuthors.map((entry, i) => (
+                <li key={entry.author}>
+                  <Group gap="xs" wrap="nowrap">
+                    <Text size="sm" style={{ flex: 1 }}>
+                      {i + 1}位 {entry.author} {entry.count} 冊
+                    </Text>
+                    <Box w={80} aria-hidden="true">
+                      <Box
+                        w={authorMax === 0 ? 2 : `${Math.max(1, (entry.count / authorMax) * 100)}%`}
+                        h={12}
+                        bg="var(--mantine-color-green-filled)"
+                        style={{ borderRadius: 2 }}
+                      />
+                    </Box>
+                  </Group>
+                </li>
+              ))}
+            </ol>
+          )}
         </Box>
       </Stack>
     </Paper>
