@@ -10,7 +10,7 @@
 
 - このリポジトリを Template Repository として使うには、GitHub の Settings → General → 「Template repository」にチェックが入っている必要がある（未設定の場合はリポジトリのオーナーがブラウザで設定する）
 - GitHub の「Use this template」→「Create a new repository」から、新しいアプリ名でリポジトリを作成する
-- ブランチ保護、release-please 用 GitHub App のインストール、Gemini Code Assist の有効化など、リポジトリ設定はテンプレートに含まれないため、新リポジトリ側で再度設定する（このリポジトリの設定を正とする）
+- ブランチ保護、リポジトリ設定「Allow GitHub Actions to create and approve pull requests」の有効化（release-please が既定の `GITHUB_TOKEN` でリリースPRを作るための前提。専用 GitHub App の秘密鍵（pem）やシークレット登録は不要）、Gemini Code Assist の有効化など、リポジトリ設定はテンプレートに含まれないため、新リポジトリ側で再度設定する（このリポジトリの設定を正とする）
 
 ### 2. 初期化スクリプトを実行する
 

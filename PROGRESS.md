@@ -21,7 +21,7 @@
 
 - [ ] GitHub Pages の有効化: Settings → Pages で Source を「GitHub Actions」に設定する。これをしないと Deploy ワークフローが失敗し、サイトが公開されない（Uptime 監視もダウン判定のままになる）
 - [ ] ブランチ保護: main への直接 push 禁止・必須チェック等の設定（API 用トークンに Administration 権限がないため API では設定できない）
-- [ ] release-please 用 GitHub App「kitta81-release-please」を reading-log にインストールし、シークレット `APP_ID` / `APP_PRIVATE_KEY` を登録する。未実施の間は Release Please ワークフローが失敗する
+- [ ] リポジトリ設定「Allow GitHub Actions to create and approve pull requests」を有効化する。release-please は既定の `GITHUB_TOKEN` で動作するため、専用 GitHub App のインストールや秘密鍵（pem）・シークレット（`APP_ID` / `APP_PRIVATE_KEY`）の登録は不要。無効な間は `GITHUB_TOKEN` でリリースPRを作成できず、Release Please ワークフローが失敗する
 - [ ] Gemini Code Assist を reading-log に有効化する（現時点では PR に自動レビューが付かない）
 
 ### 今後の課題（接続はユーザーの判断を仰いでから）

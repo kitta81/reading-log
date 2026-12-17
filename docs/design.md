@@ -121,8 +121,8 @@ TypeScript 7.0 にはコンパイラ API が無く（API は 7.1 で新設予定
 ### リリース
 
 - バージョンと CHANGELOG は release-please がコミットの種別プレフィックスから生成する。手動でバージョンを上げたりタグを打ったりしない
-- release-please は専用の GitHub App（kitta81-release-please）のトークンで動作する構成だが、reading-log への App インストールとシークレット（`APP_ID` / `APP_PRIVATE_KEY`）の登録は未実施である。そのため現時点では Release Please ワークフローは失敗する（残作業。PROGRESS.md 参照）
-- リリース PR のマージはユーザーの承認後に行う。マージされると GitHub Release とタグが作られ、Deploy によって本番へ反映される
+- release-please は既定の `GITHUB_TOKEN` で動作する（専用 GitHub App の秘密鍵（pem）のアップロードや、`APP_ID` / `APP_PRIVATE_KEY` シークレットの登録は不要）。前提として、リポジトリ設定「Allow GitHub Actions to create and approve pull requests」が有効である必要がある。`GITHUB_TOKEN` で作られたリリースPRでは CI が自動起動しないため、リリース自動マージ側が `GITHUB_TOKEN` ではない認証情報（kitta81-muse の PAT）で空コミットを push して CI を起動する（`GITHUB_TOKEN` による push では CI は起動しない）
+- リリースPRは CI が全て成功し、未resolveのGeminiスレッドがなければ、承認なしでマージする（自動マージ。cron: release-auto-merge が担当する）。マージされると GitHub Release とタグが作られ、Deploy によって本番へ反映される
 
 ## 6. AI レビュー（Gemini Code Assist）の位置づけ
 
