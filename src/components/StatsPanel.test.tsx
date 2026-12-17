@@ -89,7 +89,9 @@ describe('StatsPanel の評価別分布', () => {
   it('★5〜★1と未評価の冊数が表示される', () => {
     renderPanel();
     const chart = within(
-      screen.getByRole('img', { name: '評価別の冊数: ★5: 1冊、★4: 1冊、★3: 1冊、★2: 0冊、★1: 0冊、未評価: 0冊' }),
+      screen.getByRole('img', {
+        name: '評価別の冊数: ★5: 1冊、★4: 1冊、★3: 1冊、★2: 0冊、★1: 0冊、未評価: 0冊',
+      }),
     );
     for (const label of ['★5', '★4', '★3', '★2', '★1', '未評価']) {
       expect(chart.getByText(label)).toBeVisible();

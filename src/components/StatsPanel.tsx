@@ -13,7 +13,7 @@ interface StatsPanelProps {
 const CHART_MAX_HEIGHT = 64;
 
 // 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
-// 評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
+// 読了ペース（月平均冊数）、評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   if (stats === undefined) return null;
   const max = Math.max(...stats.monthlyFinished, 0);
@@ -37,6 +37,10 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
         </Text>
         <Text size="sm">
           {year}年の読了 {stats.finishedThisYear} 冊
+        </Text>
+        <Text size="sm">
+          読了ペース: 月平均 {stats.monthlyAverageFinished.toFixed(1)} 冊（1月〜
+          {stats.elapsedMonths}月）
         </Text>
         <Group align="flex-end" gap="sm" mt="xs">
           <NumberInput

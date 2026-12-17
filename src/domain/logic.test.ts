@@ -388,10 +388,7 @@ describe('computeBookStats', () => {
 
   it('ゼロ埋めされていない読了日でも月別に数える', () => {
     // JSON インポート経由では YYYY-M-D 形式が入りうる
-    const stats = computeBookStats(
-      [book({ status: 'finished', finishedDate: '2026-1-15' })],
-      2026,
-    );
+    const stats = computeBookStats([book({ status: 'finished', finishedDate: '2026-1-15' })], 2026);
     expect(stats.finishedThisYear).toBe(1);
     expect(stats.monthlyFinished[0]).toBe(1);
   });
