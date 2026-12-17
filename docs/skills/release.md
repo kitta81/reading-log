@@ -8,7 +8,7 @@
 - コミットメッセージの種別プレフィックス（`feat:` / `fix:` 等）から、release-please が次のバージョンと変更履歴を組み立てる
   - 設定: `release-please-config.json` / 状態: `.release-please-manifest.json`
 - release-please のワークフロー（`.github/workflows/release-please.yml`）は、既定の `GITHUB_TOKEN` で動作する。専用 GitHub App の秘密鍵（pem）のアップロードや、`APP_ID` / `APP_PRIVATE_KEY` シークレットの登録は不要
-  - 前提: リポジトリ設定「Allow GitHub Actions to create and approve pull requests」が有効であること。無効だと `GITHUB_TOKEN` でリリースPRを作成できず、ワークフローが失敗する
+  - 前提: リポジトリ設定「Allow GitHub Actions to create and approve pull requests」（Settings -> Actions -> General の Workflow permissions 内）が有効であること。無効だと `GITHUB_TOKEN` でリリースPRを作成できず、ワークフローが失敗する
   - `GITHUB_TOKEN` で作成されたPRでは、仕様上 CI ワークフローが自動起動しない。リリース自動マージ側が `GITHUB_TOKEN` ではない認証情報（kitta81-muse の PAT）でリリースPRのブランチへ空コミットを push して CI を起動する（`GITHUB_TOKEN` による push でも CI は起動しないため、空コミットの push に `GITHUB_TOKEN` は使わない）
 
 ## リリースPRが出たら
