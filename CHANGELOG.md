@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.6.0...reading-log-v0.7.0) (2026-12-17)
+
+
+### 新機能
+
+* 統計に読了ペース（月平均冊数）を表示する ([#66](https://github.com/kitta81/reading-log/issues/66)) ([b238f06](https://github.com/kitta81/reading-log/commit/b238f06b0aedb9cf1f83e9e3e7af4af70ed0f729))
+
 ## [0.6.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.5.0...reading-log-v0.6.0) (2026-12-16)
 
 
