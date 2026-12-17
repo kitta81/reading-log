@@ -88,7 +88,7 @@ export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[]
 }
 
 // 統計表示用の集計。今年の読了数は「読了」状態で読了日が今年の本だけを数える
-export function computeBookStats(books: Book[], year: number): BookStats {
+export function computeBookStats(books: Book[], year: number, currentMonth = 12): BookStats {
   const byStatus: Record<BookStatus, number> = { want: 0, reading: 0, finished: 0 };
   let finishedThisYear = 0;
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
@@ -123,6 +123,8 @@ export function computeBookStats(books: Book[], year: number): BookStats {
       if (b.count !== a.count) return b.count - a.count;
       return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
     });
+  // 読了ペースは1月から現在の月までの月平均。月が範囲外でも1〜12月に収める
+  const elapsedMonths = Math.min(12, Math.max(1, Math.trunc(currentMonth) || 1));
   return {
     total: books.length,
     byStatus,
@@ -130,6 +132,8 @@ export function computeBookStats(books: Book[], year: number): BookStats {
     monthlyFinished,
     byRating,
     authorRanking,
+    elapsedMonths,
+    monthlyAverageFinished: finishedThisYear / elapsedMonths,
   };
 }
 

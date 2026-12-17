@@ -119,13 +119,15 @@ export default function App() {
     }
   }, [theme]);
 
-  const year = Number(todayString().slice(0, 4));
+  const today = todayString();
+  const year = Number(today.slice(0, 4));
+  const currentMonth = Number(today.slice(5, 7));
   const handleAnnualGoalChange = (goal: number | null) => {
     setAnnualGoal(goal);
     saveAnnualGoal(goal);
   };
   // 統計はパネル表示中のみ計算する
-  const stats = showStats ? computeBookStats(books, year) : undefined;
+  const stats = showStats ? computeBookStats(books, year, currentMonth) : undefined;
   const visibleBooks = filterBooks(books, { status: statusFilter, query, sort });
 
   return (
