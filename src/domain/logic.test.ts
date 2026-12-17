@@ -448,6 +448,29 @@ describe('computeBookStats', () => {
     ]);
   });
 
+  it('読了ペースは今年の読了数を1月から現在の月までの月数で割る', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-01-15' }),
+        book({ status: 'finished', finishedDate: '2026-03-15' }),
+        book({ status: 'finished', finishedDate: '2026-06-15' }),
+        book({ status: 'finished', finishedDate: '2025-06-15' }),
+      ],
+      2026,
+      6,
+    );
+    expect(stats.elapsedMonths).toBe(6);
+    expect(stats.monthlyAverageFinished).toBe(0.5);
+  });
+
+  it('現在の月が範囲外でも1〜12月に収めて月平均を出す', () => {
+    const books = [book({ status: 'finished', finishedDate: '2026-01-15' })];
+    expect(computeBookStats(books, 2026, 0).elapsedMonths).toBe(1);
+    expect(computeBookStats(books, 2026, 0).monthlyAverageFinished).toBe(1);
+    expect(computeBookStats(books, 2026, 13).elapsedMonths).toBe(12);
+    expect(computeBookStats(books, 2026, 13).monthlyAverageFinished).toBeCloseTo(1 / 12);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -457,6 +480,8 @@ describe('computeBookStats', () => {
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
+      elapsedMonths: 12,
+      monthlyAverageFinished: 0,
     });
   });
 });

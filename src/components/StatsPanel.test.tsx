@@ -11,6 +11,8 @@ const stats: BookStats = {
   finishedThisYear: 3,
   monthlyFinished: [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
   byRating: [0, 0, 0, 1, 1, 1],
+  elapsedMonths: 6,
+  monthlyAverageFinished: 0.5,
   authorRanking: [
     { author: 'うえだ', count: 3 },
     { author: 'あおき', count: 2 },
@@ -38,6 +40,18 @@ function renderPanel(
   );
 }
 
+describe('StatsPanel の読了ペース', () => {
+  it('月平均冊数と対象期間を表示する', () => {
+    renderPanel();
+    expect(screen.getByText('読了ペース: 月平均 0.5 冊（1月〜6月）')).toBeVisible();
+  });
+
+  it('読了数が0でも月平均0.0冊と表示する', () => {
+    renderPanel({ ...stats, finishedThisYear: 0, elapsedMonths: 12, monthlyAverageFinished: 0 });
+    expect(screen.getByText('読了ペース: 月平均 0.0 冊（1月〜12月）')).toBeVisible();
+  });
+});
+
 describe('StatsPanel の月別グラフ', () => {
   it('1月〜12月の棒グラフが表示される', () => {
     renderPanel();
@@ -62,6 +76,8 @@ describe('StatsPanel の月別グラフ', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
+      elapsedMonths: 12,
+      monthlyAverageFinished: 0,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -90,6 +106,8 @@ describe('StatsPanel の評価別分布', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
+      elapsedMonths: 12,
+      monthlyAverageFinished: 0,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
