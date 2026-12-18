@@ -14,7 +14,9 @@ const { createClientMock, fakeSupabaseState } = vi.hoisted(() => {
   const client = {
     auth: {
       getSession: async () => ({
-        data: { session: fakeSupabaseState.sessionUser ? { user: fakeSupabaseState.sessionUser } : null },
+        data: {
+          session: fakeSupabaseState.sessionUser ? { user: fakeSupabaseState.sessionUser } : null,
+        },
       }),
       onAuthStateChange: () => ({
         data: { subscription: { unsubscribe: () => undefined } },
@@ -206,9 +208,7 @@ describe('App', () => {
     await user.type(panel.getByLabelText(`${year}年の読了目標`), '12');
     expect(localStorage.getItem('reading-log-annual-goal')).toBe('12');
     expect(panel.getByText(`${year}年の読了目標 0 / 12 冊（0%）`)).toBeVisible();
-    expect(
-      panel.getByRole('progressbar', { name: `${year}年の読了目標の進捗` }),
-    ).toBeVisible();
+    expect(panel.getByRole('progressbar', { name: `${year}年の読了目標の進捗` })).toBeVisible();
   });
 
   it('編集して保存できる', async () => {
@@ -228,6 +228,62 @@ describe('App', () => {
     expect(screen.getByText('編集後の本')).toBeVisible();
     expect(screen.queryByText('編集前の本')).not.toBeInTheDocument();
     expect(savedBooks()[0].title).toBe('編集後の本');
+  });
+
+  it('読了年で絞り込め、選択中の年が消えたら「すべて」に戻る', async () => {
+    const seed: Book[] = [
+      {
+        id: 'y2025',
+        title: '去年読んだ本',
+        author: '',
+        status: 'finished',
+        finishedDate: '2025-06-01',
+        createdAt: '2025-06-01T00:00:00.000Z',
+      },
+      {
+        id: 'y2026',
+        title: '今年読んだ本',
+        author: '',
+        status: 'finished',
+        finishedDate: '2026-06-01',
+        createdAt: '2026-06-01T00:00:00.000Z',
+      },
+      {
+        id: 'nodate',
+        title: '読了日なしの本',
+        author: '',
+        status: 'finished',
+        createdAt: '2026-07-01T00:00:00.000Z',
+      },
+      {
+        id: 'reading',
+        title: '読んでいる本',
+        author: '',
+        status: 'reading',
+        createdAt: '2026-08-01T00:00:00.000Z',
+      },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 3, books: seed }));
+    const user = userEvent.setup();
+    render(<App />);
+
+    const yearSelect = screen.getByLabelText('読了年で絞り込み');
+    expect(yearSelect).toHaveValue('all');
+    expect(screen.getByText('読了日なしの本')).toBeVisible();
+
+    await user.selectOptions(yearSelect, '2025');
+    expect(screen.getByText('去年読んだ本')).toBeVisible();
+    expect(screen.queryByText('今年読んだ本')).not.toBeInTheDocument();
+    expect(screen.queryByText('読了日なしの本')).not.toBeInTheDocument();
+    expect(screen.queryByText('読んでいる本')).not.toBeInTheDocument();
+    // 総冊数は絞り込みの影響を受けない
+    expect(screen.getByText(/全 4 冊/)).toBeVisible();
+
+    // 選択中の年の本を削除すると、その年が選択肢から消えて「すべて」に戻る
+    await user.click(screen.getByRole('button', { name: '去年読んだ本 を削除' }));
+    expect(screen.getByLabelText('読了年で絞り込み')).toHaveValue('all');
+    expect(screen.getByText('今年読んだ本')).toBeVisible();
+    expect(screen.getByText('読んでいる本')).toBeVisible();
   });
 
   it('削除して元に戻せる', async () => {

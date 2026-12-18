@@ -3,9 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { useViewSettings } from './useViewSettings';
 
 describe('useViewSettings', () => {
-  it('初期状態は状態フィルタ all／検索クエリなし／並び替えは登録順／検索と統計は閉じている', () => {
+  it('初期状態は状態フィルタ all／読了年フィルタ all／検索クエリなし／並び替えは登録順／検索と統計は閉じている', () => {
     const { result } = renderHook(() => useViewSettings());
     expect(result.current.statusFilter).toBe('all');
+    expect(result.current.finishedYearFilter).toBe('all');
     expect(result.current.query).toBe('');
     expect(result.current.sort).toBe('created');
     expect(result.current.searchOpen).toBe(false);
@@ -34,6 +35,18 @@ describe('useViewSettings', () => {
       result.current.setSort('finished');
     });
     expect(result.current.sort).toBe('finished');
+  });
+
+  it('読了年フィルタを変更できる', () => {
+    const { result } = renderHook(() => useViewSettings());
+    act(() => {
+      result.current.setFinishedYearFilter(2025);
+    });
+    expect(result.current.finishedYearFilter).toBe(2025);
+    act(() => {
+      result.current.setFinishedYearFilter('all');
+    });
+    expect(result.current.finishedYearFilter).toBe('all');
   });
 
   it('検索と統計の開閉をトグルできる', () => {

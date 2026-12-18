@@ -4,6 +4,7 @@ import {
   buildBookFields,
   computeBookStats,
   filterBooks,
+  finishedYears,
   matchesQuery,
   normalizeAnnualGoal,
   todayString,
@@ -221,26 +222,51 @@ describe('filterBooks', () => {
   ];
 
   it('状態が all のときは全件を新しい順に返す', () => {
-    const result = filterBooks(books, { status: 'all', query: '', sort: 'created' });
+    const result = filterBooks(books, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
   it('登録日時が同じ本は元の並びを保つ', () => {
     const sameTime = '2026-02-01T00:00:00.000Z';
     const tied = [book({ id: 'x', createdAt: sameTime }), book({ id: 'y', createdAt: sameTime })];
-    const result = filterBooks(tied, { status: 'all', query: '', sort: 'created' });
+    const result = filterBooks(tied, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['x', 'y']);
   });
 
   it('状態で絞り込む', () => {
-    const result = filterBooks(books, { status: 'reading', query: '', sort: 'created' });
+    const result = filterBooks(books, {
+      status: 'reading',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b']);
   });
 
   it('検索語と状態を組み合わせて絞り込む', () => {
-    const result = filterBooks(books, { status: 'all', query: '本', sort: 'created' });
+    const result = filterBooks(books, {
+      status: 'all',
+      query: '本',
+      sort: 'created',
+      finishedYear: 'all',
+    });
     expect(result).toHaveLength(3);
-    const narrowed = filterBooks(books, { status: 'finished', query: '中間', sort: 'created' });
+    const narrowed = filterBooks(books, {
+      status: 'finished',
+      query: '中間',
+      sort: 'created',
+      finishedYear: 'all',
+    });
     expect(narrowed.map((b) => b.id)).toEqual(['c']);
   });
 
@@ -265,7 +291,12 @@ describe('filterBooks', () => {
         createdAt: '2026-02-01T00:00:00.000Z',
       }),
     ];
-    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'finished' });
+    const result = filterBooks(sorted, {
+      status: 'all',
+      query: '',
+      sort: 'finished',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
@@ -280,7 +311,12 @@ describe('filterBooks', () => {
       }),
       book({ id: 'c', status: 'reading', createdAt: '2026-02-01T00:00:00.000Z' }),
     ];
-    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'finished' });
+    const result = filterBooks(sorted, {
+      status: 'all',
+      query: '',
+      sort: 'finished',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'a', 'c']);
   });
 
@@ -290,7 +326,12 @@ describe('filterBooks', () => {
       book({ id: 'b', rating: 5, createdAt: '2026-03-01T00:00:00.000Z' }),
       book({ id: 'c', rating: 4, createdAt: '2026-02-01T00:00:00.000Z' }),
     ];
-    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'rating' });
+    const result = filterBooks(sorted, {
+      status: 'all',
+      query: '',
+      sort: 'rating',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
@@ -300,7 +341,12 @@ describe('filterBooks', () => {
       book({ id: 'b', rating: 5, createdAt: '2026-01-01T00:00:00.000Z' }),
       book({ id: 'c', createdAt: '2026-02-01T00:00:00.000Z' }),
     ];
-    const result = filterBooks(sorted, { status: 'all', query: '', sort: 'rating' });
+    const result = filterBooks(sorted, {
+      status: 'all',
+      query: '',
+      sort: 'rating',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'a', 'c']);
   });
 
@@ -310,7 +356,12 @@ describe('filterBooks', () => {
       book({ id: 'b', rating: 4, createdAt: '2026-03-01T00:00:00.000Z' }),
       book({ id: 'c', rating: 4, createdAt: '2026-02-01T00:00:00.000Z' }),
     ];
-    const result = filterBooks(tied, { status: 'all', query: '', sort: 'rating' });
+    const result = filterBooks(tied, {
+      status: 'all',
+      query: '',
+      sort: 'rating',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'c', 'a']);
   });
 
@@ -338,8 +389,132 @@ describe('filterBooks', () => {
         createdAt: '2026-02-01T00:00:00.000Z',
       }),
     ];
-    const result = filterBooks(sorted, { status: 'finished', query: '本', sort: 'rating' });
+    const result = filterBooks(sorted, {
+      status: 'finished',
+      query: '本',
+      sort: 'rating',
+      finishedYear: 'all',
+    });
     expect(result.map((b) => b.id)).toEqual(['b', 'a']);
+  });
+
+  it('読了年で絞り込むと、その年に読了した本だけが表示される', () => {
+    const dated = [
+      book({ id: 'a', status: 'finished', finishedDate: '2025-06-01' }),
+      book({ id: 'b', status: 'finished', finishedDate: '2026-06-01' }),
+      book({ id: 'c', status: 'finished', finishedDate: '2026-01-01' }),
+    ];
+    const result = filterBooks(dated, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 2026,
+    });
+    expect(result.map((b) => b.id).sort()).toEqual(['b', 'c']);
+  });
+
+  it('読了年を指定すると読了日が無い本は表示されず、「すべて」では表示される', () => {
+    const mixed = [
+      book({ id: 'a', status: 'finished', finishedDate: '2026-06-01' }),
+      book({ id: 'b', status: 'finished', finishedDate: undefined }),
+      book({ id: 'c', status: 'reading' }),
+      book({ id: 'd', status: 'want' }),
+    ];
+    const byYear = filterBooks(mixed, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 2026,
+    });
+    expect(byYear.map((b) => b.id)).toEqual(['a']);
+    const all = filterBooks(mixed, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+    });
+    expect(all).toHaveLength(4);
+  });
+
+  it('読了以外の状態の本は読了日が残っていても読了年の絞り込みに一致しない', () => {
+    const invalid = [book({ id: 'a', status: 'reading', finishedDate: '2026-06-01' })];
+    const result = filterBooks(invalid, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 2026,
+    });
+    expect(result).toHaveLength(0);
+  });
+
+  it('読了年は検索・状態フィルタ・並び替えと併用できる', () => {
+    const dated = [
+      book({
+        id: 'a',
+        title: '本A',
+        status: 'finished',
+        rating: 3,
+        finishedDate: '2026-06-01',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'b',
+        title: '本B',
+        status: 'finished',
+        rating: 5,
+        finishedDate: '2026-07-01',
+        createdAt: '2026-02-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'c',
+        title: '本C',
+        status: 'finished',
+        rating: 5,
+        finishedDate: '2025-07-01',
+        createdAt: '2026-03-01T00:00:00.000Z',
+      }),
+      book({
+        id: 'd',
+        title: '別の本',
+        status: 'finished',
+        rating: 5,
+        finishedDate: '2026-08-01',
+        createdAt: '2026-04-01T00:00:00.000Z',
+      }),
+    ];
+    const result = filterBooks(dated, {
+      status: 'finished',
+      query: '本',
+      sort: 'rating',
+      finishedYear: 2026,
+    });
+    expect(result.map((b) => b.id)).toEqual(['d', 'b', 'a']);
+  });
+});
+
+describe('finishedYears', () => {
+  it('読了本の読了日から年を重複なく新しい順に返す', () => {
+    const dated = [
+      book({ status: 'finished', finishedDate: '2024-12-31' }),
+      book({ status: 'finished', finishedDate: '2026-01-01' }),
+      book({ status: 'finished', finishedDate: '2026-06-01' }),
+      book({ status: 'finished', finishedDate: '2025-06-01' }),
+    ];
+    expect(finishedYears(dated)).toEqual([2026, 2025, 2024]);
+  });
+
+  it('読了日が無い本と読了以外の状態の本は年として数えない', () => {
+    const mixed = [
+      book({ status: 'finished', finishedDate: undefined }),
+      book({ status: 'reading', finishedDate: '2026-06-01' }),
+      book({ status: 'want' }),
+      book({ status: 'finished', finishedDate: '不明' }),
+    ];
+    expect(finishedYears(mixed)).toEqual([]);
+  });
+
+  it('本が無ければ空を返す', () => {
+    expect(finishedYears([])).toEqual([]);
   });
 });
 
