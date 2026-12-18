@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.7.0...reading-log-v0.8.0) (2026-12-18)
+
+
+### 新機能
+
+* 読了年で一覧を絞り込めるようにする ([#70](https://github.com/kitta81/reading-log/issues/70)) ([e6f6062](https://github.com/kitta81/reading-log/commit/e6f6062fea4b33a69621273925196782df86337c))
+
 ## [0.7.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.6.0...reading-log-v0.7.0) (2026-12-17)
 
 
