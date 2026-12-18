@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
   Button,
@@ -137,7 +137,8 @@ export default function App() {
   };
   // 統計はパネル表示中のみ計算する
   const stats = showStats ? computeBookStats(books, year, currentMonth) : undefined;
-  const years = finishedYears(books);
+  // years は effect の依存に入るため、books が変わったときだけ作り直す
+  const years = useMemo(() => finishedYears(books), [books]);
   // 選択中の年が編集・削除・インポート等でデータから消えたら「すべて」に戻す
   // （選択肢に無い年で絞り込み続けると、空の一覧の理由が分からなくなるため）
   useEffect(() => {
