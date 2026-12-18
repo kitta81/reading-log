@@ -1,4 +1,11 @@
-import type { Book, BookSort, BookStats, BookStatus, StatusFilter } from './types';
+import type {
+  Book,
+  BookSort,
+  BookStats,
+  BookStatus,
+  FinishedYearFilter,
+  StatusFilter,
+} from './types';
 
 // フォームの入力値。評価は 0 = 未設定、読了日・進捗メモ・感想メモは空文字 = 未入力として扱う。
 // isbn / coverUrl は候補検索で選んだときだけ入る値で、手入力欄はない
@@ -59,6 +66,25 @@ export interface BookFilterCriteria {
   status: StatusFilter;
   query: string;
   sort: BookSort;
+  finishedYear: FinishedYearFilter;
+}
+
+// 読了年。「読了」状態で読了日から年が取れる本だけが年を持ち、それ以外は null
+// （読了日未設定の読了本や、読了以外の状態に読了日が残っている不正データを含む）
+function finishedYearOf(book: Book): number | null {
+  if (book.status !== 'finished' || book.finishedDate === undefined) return null;
+  const match = /^(\d{4})-/.exec(book.finishedDate);
+  return match === null ? null : Number(match[1]);
+}
+
+// 絞り込みの選択肢に使う読了年の一覧。データに存在する年を重複なく新しい順に返す
+export function finishedYears(books: Book[]): number[] {
+  const years = new Set<number>();
+  for (const book of books) {
+    const year = finishedYearOf(book);
+    if (year !== null) years.add(year);
+  }
+  return [...years].sort((a, b) => b - a);
 }
 
 // 並び替えの比較。同じ値の本同士や、並び替えのキーを持たない本同士は登録の新しい順にする。
@@ -83,6 +109,7 @@ function compareBySort(a: Book, b: Book, sort: BookSort): number {
 export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[] {
   return books
     .filter((b) => criteria.status === 'all' || b.status === criteria.status)
+    .filter((b) => criteria.finishedYear === 'all' || finishedYearOf(b) === criteria.finishedYear)
     .filter((b) => matchesQuery(b, criteria.query))
     .sort((a, b) => compareBySort(a, b, criteria.sort));
 }

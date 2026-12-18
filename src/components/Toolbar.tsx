@@ -18,17 +18,20 @@ interface ToolbarProps {
   totalCount: number;
   visibleCount: number;
   view: ViewSettings;
+  // 読了年の選択肢（データに存在する年、新しい順）。「すべて」は Toolbar 側で足す
+  finishedYears: number[];
   searchRef: RefObject<HTMLInputElement | null>;
   onExport: () => void;
   onImportFile: (file: File | null) => void;
   importError: string | null;
 }
 
-// 検索・状態フィルタ・統計切替・エクスポート/インポートを束ねたツールバー
+// 検索・状態フィルタ・読了年フィルタ・並び替え・統計切替・エクスポート/インポートを束ねたツールバー
 export function Toolbar({
   totalCount,
   visibleCount,
   view,
+  finishedYears,
   searchRef,
   onExport,
   onImportFile,
@@ -42,6 +45,8 @@ export function Toolbar({
     setQuery,
     sort,
     setSort,
+    finishedYearFilter,
+    setFinishedYearFilter,
     searchOpen,
     toggleSearchOpen,
     showStats,
@@ -98,14 +103,27 @@ export function Toolbar({
         fullWidth
         mb="xs"
       />
-      <NativeSelect
-        value={sort}
-        onChange={(e) => setSort(e.target.value as BookSort)}
-        data={BOOK_SORTS.map((s) => ({ value: s.key, label: s.label }))}
-        aria-label="並び替え"
-        size="sm"
-        mb="xs"
-      />
+      <Group gap="xs" mb="xs" grow>
+        <NativeSelect
+          value={String(finishedYearFilter)}
+          onChange={(e) =>
+            setFinishedYearFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
+          }
+          data={[
+            { value: 'all', label: 'すべて' },
+            ...finishedYears.map((year) => ({ value: String(year), label: `${year}年` })),
+          ]}
+          aria-label="読了年で絞り込み"
+          size="sm"
+        />
+        <NativeSelect
+          value={sort}
+          onChange={(e) => setSort(e.target.value as BookSort)}
+          data={BOOK_SORTS.map((s) => ({ value: s.key, label: s.label }))}
+          aria-label="並び替え"
+          size="sm"
+        />
+      </Group>
       <Collapse expanded={searchOpen} transitionDuration={0}>
         <TextInput
           ref={searchRef}

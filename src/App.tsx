@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
   Button,
@@ -11,7 +11,7 @@ import {
   Title,
 } from '@mantine/core';
 import type { Theme } from './domain/types';
-import { computeBookStats, filterBooks, todayString } from './domain/logic';
+import { computeBookStats, filterBooks, finishedYears, todayString } from './domain/logic';
 import { THEME_KEY, loadAnnualGoal, loadTheme, saveAnnualGoal } from './domain/storage';
 import { useAuth } from './hooks/useAuth';
 import { useBooks } from './hooks/useBooks';
@@ -66,7 +66,16 @@ export default function App() {
     await auth.signOut();
     resetToGuest();
   };
-  const { statusFilter, query, sort, searchOpen, setSearchOpen, showStats } = view;
+  const {
+    statusFilter,
+    finishedYearFilter,
+    setFinishedYearFilter,
+    query,
+    sort,
+    searchOpen,
+    setSearchOpen,
+    showStats,
+  } = view;
   // App に残す画面側の状態は、全体にまたがるもの（テーマ、ショートカット一覧の開閉）と、
   // キーボードショートカットの抑止に使うフラグだけ。フラグは子コンポーネントから通知を受ける
   const [theme, setTheme] = useState<Theme>(loadTheme);
@@ -128,7 +137,21 @@ export default function App() {
   };
   // 統計はパネル表示中のみ計算する
   const stats = showStats ? computeBookStats(books, year, currentMonth) : undefined;
-  const visibleBooks = filterBooks(books, { status: statusFilter, query, sort });
+  // years は effect の依存に入るため、books が変わったときだけ作り直す
+  const years = useMemo(() => finishedYears(books), [books]);
+  // 選択中の年が編集・削除・インポート等でデータから消えたら「すべて」に戻す
+  // （選択肢に無い年で絞り込み続けると、空の一覧の理由が分からなくなるため）
+  useEffect(() => {
+    if (finishedYearFilter !== 'all' && !years.includes(finishedYearFilter)) {
+      setFinishedYearFilter('all');
+    }
+  }, [finishedYearFilter, setFinishedYearFilter, years]);
+  const visibleBooks = filterBooks(books, {
+    status: statusFilter,
+    query,
+    sort,
+    finishedYear: finishedYearFilter,
+  });
 
   return (
     <MantineProvider forceColorScheme={theme}>
@@ -194,6 +217,7 @@ export default function App() {
           totalCount={books.length}
           visibleCount={visibleBooks.length}
           view={view}
+          finishedYears={years}
           searchRef={searchRef}
           onExport={exportBooks}
           onImportFile={importBooks}

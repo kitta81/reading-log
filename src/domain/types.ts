@@ -39,6 +39,9 @@ export interface Book {
 
 export type StatusFilter = 'all' | BookStatus;
 
+// 読了年の絞り込み。'all' は年で絞り込まない。数値は読了日（finishedDate）の年
+export type FinishedYearFilter = 'all' | number;
+
 // 一覧の並び替え。created: 登録の新しい順、finished: 読了日の新しい順、rating: 評価の高い順
 export type BookSort = 'created' | 'finished' | 'rating';
 

@@ -19,17 +19,20 @@ function viewStub(overrides: Partial<ViewSettings> = {}): ViewSettings {
     toggleShowStats: vi.fn(),
     sort: 'created',
     setSort: vi.fn(),
+    finishedYearFilter: 'all',
+    setFinishedYearFilter: vi.fn(),
     ...overrides,
   };
 }
 
-function renderToolbar(view: ViewSettings) {
+function renderToolbar(view: ViewSettings, finishedYears: number[] = []) {
   return render(
     <MantineProvider>
       <Toolbar
         totalCount={3}
         visibleCount={3}
         view={view}
+        finishedYears={finishedYears}
         searchRef={createRef()}
         onExport={vi.fn()}
         onImportFile={vi.fn()}
@@ -51,5 +54,29 @@ describe('Toolbar', () => {
     renderToolbar(viewStub({ setSort }));
     await user.selectOptions(screen.getByLabelText('並び替え'), 'rating');
     expect(setSort).toHaveBeenCalledWith('rating');
+  });
+
+  it('読了年の選択肢は「すべて」とデータに存在する年（新しい順）になる', () => {
+    renderToolbar(viewStub(), [2026, 2025]);
+    const select = screen.getByLabelText('読了年で絞り込み');
+    expect(select).toHaveValue('all');
+    const options = [...select.querySelectorAll('option')].map((o) => [o.value, o.textContent]);
+    expect(options).toEqual([
+      ['all', 'すべて'],
+      ['2026', '2026年'],
+      ['2025', '2025年'],
+    ]);
+  });
+
+  it('読了年を選ぶと setFinishedYearFilter が数値で呼ばれ、「すべて」では all が渡る', async () => {
+    const user = userEvent.setup();
+    const setFinishedYearFilter = vi.fn();
+    renderToolbar(viewStub({ setFinishedYearFilter, finishedYearFilter: 2026 }), [2026, 2025]);
+    const select = screen.getByLabelText('読了年で絞り込み');
+    expect(select).toHaveValue('2026');
+    await user.selectOptions(select, '2025');
+    expect(setFinishedYearFilter).toHaveBeenCalledWith(2025);
+    await user.selectOptions(select, 'all');
+    expect(setFinishedYearFilter).toHaveBeenCalledWith('all');
   });
 });
