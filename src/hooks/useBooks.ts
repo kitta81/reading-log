@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Book, StorageData } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
 import { buildBookFields } from '../domain/logic';
+import { finishedBooksToCsv } from '../domain/csv';
 import { loadStorageData, parseStorageJson, saveBooks, serializeBooks } from '../domain/storage';
 
 export type { BookFieldValues };
@@ -69,14 +70,26 @@ export function useBooks() {
     setBooks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  const exportBooks = () => {
-    const blob = new Blob([serializeBooks(books)], { type: 'application/json' });
+  const downloadFile = (content: string, type: string, filename: string) => {
+    const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'reading-log-books.json';
+    a.download = filename;
+    // DOM に追加しないとダウンロードが始まらないブラウザがあるため一時的に追加する
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // ダウンロード開始前に解放されないよう、少し遅らせて解放する
+    setTimeout(() => URL.revokeObjectURL(url), 100);
+  };
+
+  const exportBooks = () => {
+    downloadFile(serializeBooks(books), 'application/json', 'reading-log-books.json');
+  };
+
+  const exportFinishedCsv = () => {
+    downloadFile(finishedBooksToCsv(books), 'text/csv', 'reading-log-finished.csv');
   };
 
   const importBooks = async (file: File | null) => {
@@ -131,6 +144,7 @@ export function useBooks() {
     updateBook,
     deleteBook,
     exportBooks,
+    exportFinishedCsv,
     importBooks,
     undoDelete,
     adoptData,

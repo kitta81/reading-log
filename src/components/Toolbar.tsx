@@ -22,6 +22,7 @@ interface ToolbarProps {
   finishedYears: number[];
   searchRef: RefObject<HTMLInputElement | null>;
   onExport: () => void;
+  onExportCsv: () => void;
   onImportFile: (file: File | null) => void;
   importError: string | null;
 }
@@ -34,6 +35,7 @@ export function Toolbar({
   finishedYears,
   searchRef,
   onExport,
+  onExportCsv,
   onImportFile,
   importError,
 }: ToolbarProps) {
@@ -86,6 +88,7 @@ export function Toolbar({
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Item onClick={onExport}>エクスポート</Menu.Item>
+              <Menu.Item onClick={onExportCsv}>読了本をCSVエクスポート</Menu.Item>
               <Menu.Item onClick={() => fileInputRef.current?.click()}>インポート</Menu.Item>
             </Menu.Dropdown>
           </Menu>
