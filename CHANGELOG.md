@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.8.0...reading-log-v0.9.0) (2026-12-19)
+
+
+### 新機能
+
+* 読了本のCSVエクスポートを追加 ([#73](https://github.com/kitta81/reading-log/issues/73)) ([0fd49f6](https://github.com/kitta81/reading-log/commit/0fd49f682726919c33dba3c62bda5b99b7d36c69))
+
 ## [0.8.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.7.0...reading-log-v0.8.0) (2026-12-18)
 
 
