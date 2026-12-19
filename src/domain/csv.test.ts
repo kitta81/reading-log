@@ -45,6 +45,30 @@ describe('finishedBooksToCsv', () => {
     expect(lines[2]).toBe('日付なし,著者,,,,');
   });
 
+  it('読了日が同じ本同士は登録日時の新しい順になる', () => {
+    const csv = finishedBooksToCsv([
+      book({
+        title: '先に登録',
+        finishedDate: '2026-01-01',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      book({
+        title: '後に登録',
+        finishedDate: '2026-01-01',
+        createdAt: '2026-02-01T00:00:00.000Z',
+      }),
+      book({ title: '日付なし先', createdAt: '2026-01-01T00:00:00.000Z' }),
+      book({ title: '日付なし後', createdAt: '2026-03-01T00:00:00.000Z' }),
+    ]);
+    const titles = csv
+      .replace('\uFEFF', '')
+      .trimEnd()
+      .split('\r\n')
+      .slice(1)
+      .map((line) => line.split(',')[0]);
+    expect(titles).toEqual(['後に登録', '先に登録', '日付なし後', '日付なし先']);
+  });
+
   it('カンマ・引用符・改行を含む値をエスケープする', () => {
     const csv = finishedBooksToCsv([
       book({ title: '本, その一', memo: '彼は"良い"\nと言った', finishedDate: '2026-01-01' }),

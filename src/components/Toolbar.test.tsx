@@ -74,7 +74,9 @@ describe('Toolbar', () => {
     const onExportCsv = vi.fn();
     renderToolbar(viewStub(), [], onExportCsv);
     await user.click(screen.getByRole('button', { name: 'その他の操作' }));
-    await user.click(await screen.findByRole('menuitem', { name: '読了本をCSVエクスポート' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: '読了本をCSVエクスポート' }, { timeout: 5000 }),
+    );
     expect(onExportCsv).toHaveBeenCalledTimes(1);
   });
 

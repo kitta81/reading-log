@@ -76,8 +76,12 @@ export function useBooks() {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    // DOM に追加しないとダウンロードが始まらないブラウザがあるため一時的に追加する
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // ダウンロード開始前に解放されないよう、少し遅らせて解放する
+    setTimeout(() => URL.revokeObjectURL(url), 100);
   };
 
   const exportBooks = () => {

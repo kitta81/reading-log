@@ -18,7 +18,11 @@ function escapeCsvField(value: string): string {
 export function finishedBooksToCsv(books: Book[]): string {
   const finished = books
     .filter((book) => book.status === 'finished')
-    .sort((a, b) => (b.finishedDate ?? '').localeCompare(a.finishedDate ?? ''));
+    .sort((a, b) => {
+      const byFinishedDate = (b.finishedDate ?? '').localeCompare(a.finishedDate ?? '');
+      // 読了日が同じ（無い場合を含む）ときは登録日時の新しい順（spec 3.5 の共通ルール）
+      return byFinishedDate !== 0 ? byFinishedDate : b.createdAt.localeCompare(a.createdAt);
+    });
   const rows = finished.map((book) =>
     [
       book.title,
