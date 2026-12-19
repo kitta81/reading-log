@@ -18,7 +18,14 @@ describe('finishedBooksToCsv', () => {
     const csv = finishedBooksToCsv([
       book({ title: '古い本', finishedDate: '2025-01-02', rating: 3 }),
       book({ title: '読みたい本', status: 'want' }),
-      book({ title: '新しい本', author: '著者B', finishedDate: '2026-03-04', rating: 5, memo: '良かった', isbn: '9784000000000' }),
+      book({
+        title: '新しい本',
+        author: '著者B',
+        finishedDate: '2026-03-04',
+        rating: 5,
+        memo: '良かった',
+        isbn: '9784000000000',
+      }),
       book({ title: '読書中の本', status: 'reading' }),
     ]);
     expect(csv).toBe(

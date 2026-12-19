@@ -25,7 +25,7 @@ function viewStub(overrides: Partial<ViewSettings> = {}): ViewSettings {
   };
 }
 
-function renderToolbar(view: ViewSettings, finishedYears: number[] = []) {
+function renderToolbar(view: ViewSettings, finishedYears: number[] = [], onExportCsv = vi.fn()) {
   return render(
     <MantineProvider>
       <Toolbar
@@ -35,6 +35,7 @@ function renderToolbar(view: ViewSettings, finishedYears: number[] = []) {
         finishedYears={finishedYears}
         searchRef={createRef()}
         onExport={vi.fn()}
+        onExportCsv={onExportCsv}
         onImportFile={vi.fn()}
         importError={null}
       />
@@ -66,6 +67,15 @@ describe('Toolbar', () => {
       ['2026', '2026年'],
       ['2025', '2025年'],
     ]);
+  });
+
+  it('その他メニューから読了本CSVエクスポートを選ぶと onExportCsv が呼ばれる', async () => {
+    const user = userEvent.setup();
+    const onExportCsv = vi.fn();
+    renderToolbar(viewStub(), [], onExportCsv);
+    await user.click(screen.getByRole('button', { name: 'その他の操作' }));
+    await user.click(await screen.findByRole('menuitem', { name: '読了本をCSVエクスポート' }));
+    expect(onExportCsv).toHaveBeenCalledTimes(1);
   });
 
   it('読了年を選ぶと setFinishedYearFilter が数値で呼ばれ、「すべて」では all が渡る', async () => {

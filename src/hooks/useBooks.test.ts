@@ -214,6 +214,32 @@ describe('useBooks', () => {
     vi.unstubAllGlobals();
   });
 
+  it('exportFinishedCsv は読了本の CSV ファイルのダウンロードを開始する', async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:mock');
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL: vi.fn() });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook({
+        ...wantValues,
+        title: '読んだ本',
+        status: 'finished',
+        rating: 4,
+        finishedDate: '2026-02-03',
+      });
+    });
+    act(() => {
+      result.current.exportFinishedCsv();
+    });
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(blob.type).toBe('text/csv');
+    expect(await blob.text()).toContain('読んだ本,著者A,2026-02-03,4,,');
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('adoptData でクラウドのデータに置き換わり、更新日時も引き継がれる', () => {
     const { result } = renderHook(() => useBooks());
     act(() => {
