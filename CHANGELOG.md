@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.9.0...reading-log-v0.10.0) (2026-12-20)
+
+
+### 新機能
+
+* 読みたい本からランダムにおすすめを表示する ([#76](https://github.com/kitta81/reading-log/issues/76)) ([696c42d](https://github.com/kitta81/reading-log/commit/696c42d6370d21788f815045539d78ee6259f957))
+
 ## [0.9.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.8.0...reading-log-v0.9.0) (2026-12-19)
 
 
