@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button, Group, Paper, Text } from '@mantine/core';
 import { pickRandomWantBook } from '../domain/logic';
 import type { Book } from '../domain/types';
@@ -17,10 +17,10 @@ export function RandomPickPanel({ books, random = Math.random }: RandomPickPanel
   const wantCount = books.filter((b) => b.status === 'want').length;
   const picked = books.find((b) => b.id === pickedId && b.status === 'want') ?? null;
   // 表示中の本が読みたいでなくなったら抽選状態自体を消す（再び読みたいに戻っても
-  // ボタンを押すまではおすすめとして再表示しないため）
-  useEffect(() => {
-    if (pickedId !== null && picked === null) setPickedId(null);
-  }, [pickedId, picked]);
+  // ボタンを押すまではおすすめとして再表示しないため）。描画中の状態調整で消す
+  if (pickedId !== null && picked === null) {
+    setPickedId(null);
+  }
   if (wantCount === 0) return null;
   const pick = () => {
     const next = pickRandomWantBook(books, random, picked?.id);
