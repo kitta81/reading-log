@@ -26,7 +26,7 @@ export function RandomPickPanel({ books, random = Math.random }: RandomPickPanel
       <Group justify="space-between" wrap="wrap">
         <Text size="sm" aria-live="polite">
           {picked === null
-            ? `読みたい本が ${wantCount} 冊あります。次に読む1冊をランダムに選びます`
+            ? `「読みたい」状態の本が ${wantCount} 冊あります。次に読む1冊をランダムに選びます`
             : `おすすめ: 『${picked.title}』${picked.author !== '' ? ` / ${picked.author}` : ''}`}
         </Text>
         <Button size="sm" variant="light" onClick={pick}>
