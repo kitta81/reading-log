@@ -61,5 +61,13 @@ describe('RandomPickPanel', () => {
       </MantineProvider>,
     );
     expect(screen.queryByText(/本A/)).not.toBeInTheDocument();
+    // 再び読みたいに戻っても、ボタンを押すまではおすすめとして再表示しない
+    rerender(
+      <MantineProvider>
+        <RandomPickPanel books={[wantA, wantB]} random={() => 0} />
+      </MantineProvider>,
+    );
+    expect(screen.queryByText(/本A/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ランダムにおすすめ' })).toBeInTheDocument();
   });
 });
