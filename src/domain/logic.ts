@@ -191,3 +191,22 @@ export function normalizeAnnualGoal(value: number | string): number | null {
   const goal = typeof value === 'string' ? Number(value) : value;
   return Number.isInteger(goal) && goal > 0 ? goal : null;
 }
+
+// 「読みたい」本からランダムに1冊選ぶ。候補がなければ null。
+// excludeId を指定すると、他に候補がある限りその本は選ばない（引き直しで同じ本を避けるため）。
+// random はテストで決定的に検証できるよう注入可能にする（既定は Math.random）
+export function pickRandomWantBook(
+  books: Book[],
+  random: () => number = Math.random,
+  excludeId?: string,
+): Book | null {
+  const wants = books.filter((b) => b.status === 'want');
+  if (wants.length === 0) return null;
+  const candidates =
+    excludeId !== undefined && wants.length > 1 ? wants.filter((b) => b.id !== excludeId) : wants;
+  const index = Math.min(
+    candidates.length - 1,
+    Math.max(0, Math.floor(random() * candidates.length)),
+  );
+  return candidates[index] ?? null;
+}

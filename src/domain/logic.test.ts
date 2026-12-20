@@ -7,6 +7,7 @@ import {
   finishedYears,
   matchesQuery,
   normalizeAnnualGoal,
+  pickRandomWantBook,
   todayString,
 } from './logic';
 import { statusLabel } from './types';
@@ -707,5 +708,33 @@ describe('normalizeAnnualGoal', () => {
     expect(normalizeAnnualGoal(-1)).toBeNull();
     expect(normalizeAnnualGoal(1.5)).toBeNull();
     expect(normalizeAnnualGoal('abc')).toBeNull();
+  });
+});
+
+describe('pickRandomWantBook', () => {
+  const wantA = book({ id: 'a', title: 'A', status: 'want' });
+  const wantB = book({ id: 'b', title: 'B', status: 'want' });
+  const reading = book({ id: 'c', title: 'C', status: 'reading' });
+
+  it('読みたい本の中から乱数に応じた1冊を選ぶ', () => {
+    expect(pickRandomWantBook([wantA, reading, wantB], () => 0)).toBe(wantA);
+    expect(pickRandomWantBook([wantA, reading, wantB], () => 0.99)).toBe(wantB);
+  });
+
+  it('読みたい本がなければ null を返す', () => {
+    expect(pickRandomWantBook([reading], () => 0)).toBeNull();
+    expect(pickRandomWantBook([], () => 0)).toBeNull();
+  });
+
+  it('除外指定した本は、他に候補があれば選ばない', () => {
+    expect(pickRandomWantBook([wantA, wantB], () => 0, 'a')).toBe(wantB);
+  });
+
+  it('候補が除外指定の1冊だけならその本を返す', () => {
+    expect(pickRandomWantBook([wantA], () => 0, 'a')).toBe(wantA);
+  });
+
+  it('乱数が1以上でも範囲内に収める', () => {
+    expect(pickRandomWantBook([wantA, wantB], () => 1)).toBe(wantB);
   });
 });
