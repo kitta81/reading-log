@@ -22,6 +22,7 @@ import { loadSupabaseClient } from './lib/supabase';
 import { AuthButton } from './components/AuthButton';
 import { BookForm } from './components/BookForm';
 import { BookList } from './components/BookList';
+import { RandomPickPanel } from './components/RandomPickPanel';
 import { StatsPanel } from './components/StatsPanel';
 import { SyncConflictDialog } from './components/SyncConflictDialog';
 import { Toolbar } from './components/Toolbar';
@@ -243,6 +244,7 @@ export default function App() {
             </Group>
           </Paper>
         )}
+        <RandomPickPanel books={books} />
         <BookList
           books={visibleBooks}
           totalCount={books.length}
