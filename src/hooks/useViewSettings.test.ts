@@ -11,6 +11,7 @@ describe('useViewSettings', () => {
     expect(result.current.sort).toBe('created');
     expect(result.current.searchOpen).toBe(false);
     expect(result.current.showStats).toBe(false);
+    expect(result.current.highRatingOnly).toBe(false);
   });
 
   it('状態フィルタと検索クエリを変更できる', () => {
@@ -47,6 +48,18 @@ describe('useViewSettings', () => {
       result.current.setFinishedYearFilter('all');
     });
     expect(result.current.finishedYearFilter).toBe('all');
+  });
+
+  it('★4以上のみの絞り込みを変更できる', () => {
+    const { result } = renderHook(() => useViewSettings());
+    act(() => {
+      result.current.setHighRatingOnly(true);
+    });
+    expect(result.current.highRatingOnly).toBe(true);
+    act(() => {
+      result.current.setHighRatingOnly(false);
+    });
+    expect(result.current.highRatingOnly).toBe(false);
   });
 
   it('検索と統計の開閉をトグルできる', () => {

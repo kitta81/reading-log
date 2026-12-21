@@ -493,6 +493,44 @@ describe('filterBooks', () => {
   });
 });
 
+describe('filterBooks: ★4以上', () => {
+  const rated: Book[] = [
+    book({ id: 'r5', title: '五つ星', status: 'finished', rating: 5, createdAt: '2026-01-05T00:00:00.000Z' }),
+    book({ id: 'r4', title: '四つ星', status: 'finished', rating: 4, createdAt: '2026-01-04T00:00:00.000Z' }),
+    book({ id: 'r3', title: '三つ星', status: 'finished', rating: 3, createdAt: '2026-01-03T00:00:00.000Z' }),
+    book({ id: 'r0', title: '未評価', status: 'finished', createdAt: '2026-01-02T00:00:00.000Z' }),
+    book({ id: 'w5', title: '読みたい五つ星', status: 'want', rating: 5, createdAt: '2026-01-01T00:00:00.000Z' }),
+  ];
+
+  it('highRatingOnly が true なら★4・★5の本だけを返す', () => {
+    const result = filterBooks(rated, {
+      status: 'all',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+      highRatingOnly: true,
+    });
+    expect(result.map((b) => b.id)).toEqual(['r5', 'r4', 'w5']);
+  });
+
+  it('状態フィルタと併用でき、ANDで絞り込まれる', () => {
+    const result = filterBooks(rated, {
+      status: 'finished',
+      query: '',
+      sort: 'created',
+      finishedYear: 'all',
+      highRatingOnly: true,
+    });
+    expect(result.map((b) => b.id)).toEqual(['r5', 'r4']);
+  });
+
+  it('highRatingOnly が未指定・false なら評価で絞り込まない', () => {
+    const baseCriteria = { status: 'all', query: '', sort: 'created', finishedYear: 'all' } as const;
+    expect(filterBooks(rated, baseCriteria)).toHaveLength(5);
+    expect(filterBooks(rated, { ...baseCriteria, highRatingOnly: false })).toHaveLength(5);
+  });
+});
+
 describe('finishedYears', () => {
   it('読了本の読了日から年を重複なく新しい順に返す', () => {
     const dated = [
