@@ -67,6 +67,8 @@ export interface BookFilterCriteria {
   query: string;
   sort: BookSort;
   finishedYear: FinishedYearFilter;
+  // true のとき評価★4以上の本だけに絞り込む。未指定・false は評価で絞り込まない
+  highRatingOnly?: boolean;
 }
 
 // 読了年。「読了」状態で読了日から年が取れる本だけが年を持ち、それ以外は null
@@ -110,6 +112,7 @@ export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[]
   return books
     .filter((b) => criteria.status === 'all' || b.status === criteria.status)
     .filter((b) => criteria.finishedYear === 'all' || finishedYearOf(b) === criteria.finishedYear)
+    .filter((b) => criteria.highRatingOnly !== true || (b.rating !== undefined && b.rating >= 4))
     .filter((b) => matchesQuery(b, criteria.query))
     .sort((a, b) => compareBySort(a, b, criteria.sort));
 }
