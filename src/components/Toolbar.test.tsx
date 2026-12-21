@@ -21,6 +21,8 @@ function viewStub(overrides: Partial<ViewSettings> = {}): ViewSettings {
     setSort: vi.fn(),
     finishedYearFilter: 'all',
     setFinishedYearFilter: vi.fn(),
+    highRatingOnly: false,
+    setHighRatingOnly: vi.fn(),
     ...overrides,
   };
 }
@@ -78,6 +80,21 @@ describe('Toolbar', () => {
       await screen.findByRole('menuitem', { name: '読了本をCSVエクスポート' }, { timeout: 5000 }),
     );
     expect(onExportCsv).toHaveBeenCalledTimes(1);
+  });
+
+  it('「★4以上のみ」スイッチは既定でオフで、オンにすると setHighRatingOnly が呼ばれる', async () => {
+    const user = userEvent.setup();
+    const setHighRatingOnly = vi.fn();
+    renderToolbar(viewStub({ setHighRatingOnly }));
+    const toggle = screen.getByRole('switch', { name: '★4以上のみ' });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(setHighRatingOnly).toHaveBeenCalledWith(true);
+  });
+
+  it('highRatingOnly が true なら「★4以上のみ」スイッチがオンで表示される', () => {
+    renderToolbar(viewStub({ highRatingOnly: true }));
+    expect(screen.getByRole('switch', { name: '★4以上のみ' })).toBeChecked();
   });
 
   it('読了年を選ぶと setFinishedYearFilter が数値で呼ばれ、「すべて」では all が渡る', async () => {

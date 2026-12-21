@@ -6,6 +6,7 @@ import type { BookSort, FinishedYearFilter, StatusFilter } from '../domain/types
 export function useViewSettings() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [finishedYearFilter, setFinishedYearFilter] = useState<FinishedYearFilter>('all');
+  const [highRatingOnly, setHighRatingOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<BookSort>('created');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -19,6 +20,8 @@ export function useViewSettings() {
     setStatusFilter,
     finishedYearFilter,
     setFinishedYearFilter,
+    highRatingOnly,
+    setHighRatingOnly,
     query,
     setQuery,
     sort,

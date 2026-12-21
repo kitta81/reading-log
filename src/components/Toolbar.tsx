@@ -7,6 +7,7 @@ import {
   Menu,
   NativeSelect,
   SegmentedControl,
+  Switch,
   Text,
   TextInput,
 } from '@mantine/core';
@@ -49,6 +50,8 @@ export function Toolbar({
     setSort,
     finishedYearFilter,
     setFinishedYearFilter,
+    highRatingOnly,
+    setHighRatingOnly,
     searchOpen,
     toggleSearchOpen,
     showStats,
@@ -127,6 +130,13 @@ export function Toolbar({
           size="sm"
         />
       </Group>
+      <Switch
+        label="★4以上のみ"
+        checked={highRatingOnly}
+        onChange={(e) => setHighRatingOnly(e.currentTarget.checked)}
+        size="sm"
+        mb="xs"
+      />
       <Collapse expanded={searchOpen} transitionDuration={0}>
         <TextInput
           ref={searchRef}

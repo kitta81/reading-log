@@ -71,6 +71,7 @@ export default function App() {
   const {
     statusFilter,
     finishedYearFilter,
+    highRatingOnly,
     setFinishedYearFilter,
     query,
     sort,
@@ -153,6 +154,7 @@ export default function App() {
     query,
     sort,
     finishedYear: finishedYearFilter,
+    highRatingOnly,
   });
 
   return (
