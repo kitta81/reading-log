@@ -112,7 +112,7 @@ export function filterBooks(books: Book[], criteria: BookFilterCriteria): Book[]
   return books
     .filter((b) => criteria.status === 'all' || b.status === criteria.status)
     .filter((b) => criteria.finishedYear === 'all' || finishedYearOf(b) === criteria.finishedYear)
-    .filter((b) => criteria.highRatingOnly !== true || (b.rating !== undefined && b.rating >= 4))
+    .filter((b) => !criteria.highRatingOnly || (b.rating !== undefined && b.rating >= 4))
     .filter((b) => matchesQuery(b, criteria.query))
     .sort((a, b) => compareBySort(a, b, criteria.sort));
 }
