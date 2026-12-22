@@ -86,4 +86,8 @@ export interface BookStats {
   elapsedMonths: number;
   // 読了ペース。今年の読了数を elapsedMonths で割った月平均冊数
   monthlyAverageFinished: number;
+  // 読了本の平均評価。対象は「読了」で評価が★1〜5の整数の本のみ。対象が0冊なら null
+  averageFinishedRating: number | null;
+  // 平均評価の対象冊数（評価済みの読了本）
+  ratedFinishedCount: number;
 }

@@ -124,6 +124,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
   const finishedByAuthor = new Map<string, number>();
+  let ratedFinishedCount = 0;
+  let ratedFinishedTotal = 0;
   for (const b of books) {
     byStatus[b.status] += 1;
     // 範囲外・非整数の評価は未評価として数える（インポート経由の不正値対策）
@@ -133,6 +135,11 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
         : 0;
     byRating[rating] += 1;
     if (b.status === 'finished') {
+      // 平均評価の対象は評価が★1〜5の整数の読了本のみ（rating は正規化済みで0が未評価・不正値）
+      if (rating >= 1) {
+        ratedFinishedCount += 1;
+        ratedFinishedTotal += rating;
+      }
       const author = b.author.trim();
       if (author !== '') {
         finishedByAuthor.set(author, (finishedByAuthor.get(author) ?? 0) + 1);
@@ -164,6 +171,9 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     authorRanking,
     elapsedMonths,
     monthlyAverageFinished: finishedThisYear / elapsedMonths,
+    averageFinishedRating:
+      ratedFinishedCount === 0 ? null : ratedFinishedTotal / ratedFinishedCount,
+    ratedFinishedCount,
   };
 }
 
