@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.11.0...reading-log-v0.12.0) (2026-12-22)
+
+
+### 新機能
+
+* 統計パネルに読了本の平均評価を表示する ([#84](https://github.com/kitta81/reading-log/issues/84)) ([a35a9eb](https://github.com/kitta81/reading-log/commit/a35a9ebe8aa77ee196a20f0c32ca5761870f0865))
+* 読了本タイトル一覧をコピーできるようにする ([#87](https://github.com/kitta81/reading-log/issues/87)) ([0afbae8](https://github.com/kitta81/reading-log/commit/0afbae82696ef74320a5490ee1d25bfb1a8ea5e1))
+
 ## [0.11.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.10.0...reading-log-v0.11.0) (2026-12-21)
 
 
