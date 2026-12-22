@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishedBooksToCsv } from './csv';
+import { finishedBookTitlesText, finishedBooksToCsv } from './csv';
 import type { Book } from './types';
 
 function book(partial: Partial<Book>): Book {
@@ -81,5 +81,31 @@ describe('finishedBooksToCsv', () => {
       '\uFEFFタイトル,著者,読了日,評価,メモ,ISBN\r\n',
     );
     expect(finishedBooksToCsv([])).toBe('\uFEFFタイトル,著者,読了日,評価,メモ,ISBN\r\n');
+  });
+});
+
+describe('finishedBookTitlesText', () => {
+  it('読了本だけを1行1タイトルで、読了日の新しい順に出す', () => {
+    const text = finishedBookTitlesText([
+      book({ title: '古い本', finishedDate: '2025-01-02' }),
+      book({ title: '読みたい本', status: 'want' }),
+      book({ title: '新しい本', finishedDate: '2026-03-04' }),
+      book({ title: '日付なし' }),
+      book({ title: '読書中の本', status: 'reading' }),
+    ]);
+    expect(text).toBe('新しい本\n古い本\n日付なし');
+  });
+
+  it('読了日が同じ本同士は登録日時の新しい順になる', () => {
+    const text = finishedBookTitlesText([
+      book({ title: '先に登録', finishedDate: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z' }),
+      book({ title: '後に登録', finishedDate: '2026-01-01', createdAt: '2026-02-01T00:00:00.000Z' }),
+    ]);
+    expect(text).toBe('後に登録\n先に登録');
+  });
+
+  it('読了本が無ければ空文字を出す', () => {
+    expect(finishedBookTitlesText([book({ status: 'want' })])).toBe('');
+    expect(finishedBookTitlesText([])).toBe('');
   });
 });

@@ -240,6 +240,54 @@ describe('useBooks', () => {
     vi.unstubAllGlobals();
   });
 
+  it('copyFinishedTitles は読了本タイトル一覧をクリップボードにコピーする', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook({
+        ...wantValues,
+        title: '読んだ本',
+        status: 'finished',
+        finishedDate: '2026-02-03',
+      });
+    });
+    act(() => {
+      result.current.addBook({ ...wantValues, title: '読みたい本' });
+    });
+    await expect(result.current.copyFinishedTitles()).resolves.toBe('copied');
+    expect(writeText).toHaveBeenCalledWith('読んだ本');
+  });
+
+  it('copyFinishedTitles は読了本が無いとコピーせず empty を返す', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const { result } = renderHook(() => useBooks());
+    await expect(result.current.copyFinishedTitles()).resolves.toBe('empty');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('copyFinishedTitles はコピー失敗時に failed を返す', async () => {
+    const writeText = vi.fn(async () => {
+      throw new Error('denied');
+    });
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const { result } = renderHook(() => useBooks());
+    act(() => {
+      result.current.addBook({ ...wantValues, title: '読んだ本', status: 'finished' });
+    });
+    await expect(result.current.copyFinishedTitles()).resolves.toBe('failed');
+  });
+
   it('adoptData でクラウドのデータに置き換わり、更新日時も引き継がれる', () => {
     const { result } = renderHook(() => useBooks());
     act(() => {

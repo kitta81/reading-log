@@ -38,6 +38,7 @@ export default function App() {
     deleteBook,
     exportBooks,
     exportFinishedCsv,
+    copyFinishedTitles,
     importBooks,
     undoDelete,
     adoptData,
@@ -225,6 +226,7 @@ export default function App() {
           searchRef={searchRef}
           onExport={exportBooks}
           onExportCsv={exportFinishedCsv}
+          onCopyFinishedTitles={copyFinishedTitles}
           onImportFile={importBooks}
           importError={importError}
         />
