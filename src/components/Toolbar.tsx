@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import {
   ActionIcon,
@@ -43,8 +43,13 @@ export function Toolbar({
   importError,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // 読了本タイトル一覧コピーの結果メッセージ
+  // 読了本タイトル一覧コピーの結果メッセージ。共有時のフィードバックと同じく3秒で消す
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (copyMessage === null) return undefined;
+    const timer = window.setTimeout(() => setCopyMessage(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copyMessage]);
   const handleCopyFinishedTitles = async () => {
     const result = await onCopyFinishedTitles();
     setCopyMessage(
