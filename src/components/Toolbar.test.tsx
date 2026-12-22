@@ -27,7 +27,12 @@ function viewStub(overrides: Partial<ViewSettings> = {}): ViewSettings {
   };
 }
 
-function renderToolbar(view: ViewSettings, finishedYears: number[] = [], onExportCsv = vi.fn()) {
+function renderToolbar(
+  view: ViewSettings,
+  finishedYears: number[] = [],
+  onExportCsv = vi.fn(),
+  onCopyFinishedTitles = vi.fn(async () => 'copied' as const),
+) {
   return render(
     <MantineProvider>
       <Toolbar
@@ -38,6 +43,7 @@ function renderToolbar(view: ViewSettings, finishedYears: number[] = [], onExpor
         searchRef={createRef()}
         onExport={vi.fn()}
         onExportCsv={onExportCsv}
+        onCopyFinishedTitles={onCopyFinishedTitles}
         onImportFile={vi.fn()}
         importError={null}
       />
@@ -80,6 +86,52 @@ describe('Toolbar', () => {
       await screen.findByRole('menuitem', { name: '読了本をCSVエクスポート' }, { timeout: 5000 }),
     );
     expect(onExportCsv).toHaveBeenCalledTimes(1);
+  });
+
+  it('その他メニューから読了本タイトル一覧のコピーを選ぶと成功メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    const onCopyFinishedTitles = vi.fn(async () => 'copied' as const);
+    renderToolbar(viewStub(), [], vi.fn(), onCopyFinishedTitles);
+    await user.click(screen.getByRole('button', { name: 'その他の操作' }));
+    await user.click(
+      await screen.findByRole(
+        'menuitem',
+        { name: '読了本タイトル一覧をコピー' },
+        { timeout: 5000 },
+      ),
+    );
+    expect(onCopyFinishedTitles).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('読了本タイトル一覧をコピーしました')).toBeVisible();
+  });
+
+  it('読了本が無い場合はその旨が表示される', async () => {
+    const user = userEvent.setup();
+    const onCopyFinishedTitles = vi.fn(async () => 'empty' as const);
+    renderToolbar(viewStub(), [], vi.fn(), onCopyFinishedTitles);
+    await user.click(screen.getByRole('button', { name: 'その他の操作' }));
+    await user.click(
+      await screen.findByRole(
+        'menuitem',
+        { name: '読了本タイトル一覧をコピー' },
+        { timeout: 5000 },
+      ),
+    );
+    expect(await screen.findByText('読了本がありません')).toBeVisible();
+  });
+
+  it('コピーに失敗した場合は失敗メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    const onCopyFinishedTitles = vi.fn(async () => 'failed' as const);
+    renderToolbar(viewStub(), [], vi.fn(), onCopyFinishedTitles);
+    await user.click(screen.getByRole('button', { name: 'その他の操作' }));
+    await user.click(
+      await screen.findByRole(
+        'menuitem',
+        { name: '読了本タイトル一覧をコピー' },
+        { timeout: 5000 },
+      ),
+    );
+    expect(await screen.findByText('コピーに失敗しました')).toBeVisible();
   });
 
   it('「★4以上のみ」スイッチは既定でオフで、オンにすると setHighRatingOnly が呼ばれる', async () => {
