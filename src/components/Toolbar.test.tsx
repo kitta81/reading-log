@@ -31,7 +31,9 @@ function renderToolbar(
   view: ViewSettings,
   finishedYears: number[] = [],
   onExportCsv = vi.fn(),
-  onCopyFinishedTitles = vi.fn(async () => 'copied' as const),
+  onCopyFinishedTitles: () => Promise<'copied' | 'empty' | 'failed'> = vi.fn(
+    async () => 'copied' as const,
+  ),
 ) {
   return render(
     <MantineProvider>

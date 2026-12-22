@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import {
   ActionIcon,
@@ -24,6 +24,7 @@ interface ToolbarProps {
   searchRef: RefObject<HTMLInputElement | null>;
   onExport: () => void;
   onExportCsv: () => void;
+  onCopyFinishedTitles: () => Promise<'copied' | 'empty' | 'failed'>;
   onImportFile: (file: File | null) => void;
   importError: string | null;
 }
@@ -37,10 +38,23 @@ export function Toolbar({
   searchRef,
   onExport,
   onExportCsv,
+  onCopyFinishedTitles,
   onImportFile,
   importError,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 読了本タイトル一覧コピーの結果メッセージ
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const handleCopyFinishedTitles = async () => {
+    const result = await onCopyFinishedTitles();
+    setCopyMessage(
+      result === 'copied'
+        ? '読了本タイトル一覧をコピーしました'
+        : result === 'empty'
+          ? '読了本がありません'
+          : 'コピーに失敗しました',
+    );
+  };
   const {
     statusFilter,
     setStatusFilter,
@@ -92,6 +106,9 @@ export function Toolbar({
             <Menu.Dropdown>
               <Menu.Item onClick={onExport}>エクスポート</Menu.Item>
               <Menu.Item onClick={onExportCsv}>読了本をCSVエクスポート</Menu.Item>
+              <Menu.Item onClick={() => void handleCopyFinishedTitles()}>
+                読了本タイトル一覧をコピー
+              </Menu.Item>
               <Menu.Item onClick={() => fileInputRef.current?.click()}>インポート</Menu.Item>
             </Menu.Dropdown>
           </Menu>
@@ -160,6 +177,11 @@ export function Toolbar({
           e.target.value = '';
         }}
       />
+      {copyMessage !== null && (
+        <Text size="sm" aria-live="polite" mb="xs">
+          {copyMessage}
+        </Text>
+      )}
       {importError !== null && (
         <Text size="sm" c="red" role="alert" mb="xs">
           {importError}

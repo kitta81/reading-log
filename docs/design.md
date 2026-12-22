@@ -19,7 +19,7 @@
 | `src/domain/types.ts` | `Book` / `BookStatus` / `BookSort` / `BOOK_SORTS` / `BookStorage` / `statusLabel` など | 保存データと画面で扱うデータの形の定義、表示用の定数（状態のラベル・色、並び替えの選択肢） |
 | `src/domain/storage.ts` | `parseStorageJson` / `parseBooksJson` / `loadStorageData` / `saveBooks` / `serializeBooks` / `loadTheme` / `loadAnnualGoal` / `saveAnnualGoal` | 外部データの検証（型ガード）、localStorage との読み書き、スキーマの検証、エクスポート形式への変換、テーマと年間読了目標の保存 |
 | `src/domain/logic.ts` | `buildBookFields` / `filterBooks` / `finishedYears` / `matchesQuery` / `computeBookStats` / `annualGoalProgress` / `normalizeAnnualGoal` / `pickRandomWantBook` / `todayString` | フォーム入力の保存形式への正規化（読了日・進捗メモの保持ルールを含む）、絞り込みと並び順、検索の一致判定、統計集計、年間読了目標の進捗計算と入力正規化、読みたい本からのランダム抽選（乱数は注入可能） |
-| `src/domain/csv.ts` | `finishedBooksToCsv` | 読了本のCSV生成（対象の絞り込み・読了日降順・CSVエスケープ・UTF-8 BOM/CRLF）。純粋関数 |
+| `src/domain/csv.ts` | `finishedBooksToCsv` / `finishedBookTitlesText` | 読了本のCSV生成（対象の絞り込み・読了日降順・CSVエスケープ・UTF-8 BOM/CRLF）と、同じ並びのタイトル一覧テキスト生成。純粋関数 |
 | `src/lib/googleBooks.ts` | `searchGoogleBooks` / `parseGoogleBooksResponse` / `BookCandidate` | Google Books API のクライアント。タイトル検索と、レスポンスの候補形式への正規化（純粋関数）。API キーは環境変数で任意指定 |
 | `src/lib/openBd.ts` | `fetchOpenBdCovers` / `parseOpenBdResponse` / `applyOpenBdCovers` | openBD のクライアント。ISBN 群から表紙 URL を取得（複数 ISBN を1リクエストに集約）し、候補へマージする。失敗しても例外を投げない |
 | `src/hooks/useBookSearch.ts` | `useBookSearch` | タイトル文字列に対する候補検索の状態管理。300ms のデバウンス、古い検索結果の破棄（クエリとの一致で判定）、openBD 表紙の差し替えまでを担う |
@@ -33,7 +33,7 @@
 | `src/components/AuthButton.tsx` | `AuthButton` | ヘッダーのログイン/ログアウト部品。表示の出し分けだけを担う。接続情報が未設定の場合は App 側で描画しない |
 | `src/hooks/useViewSettings.ts` | `useViewSettings` | 表示設定（状態フィルタ・読了年フィルタ・★4以上フィルタ・検索クエリ・並び替え・検索欄の開閉・統計表示）の状態管理。Toolbar と表示計算の両方から使うためフックに束ねる |
 | `src/components/BookForm.tsx` | `BookForm` | 本の追加・編集フォーム（共用）。入力値と詳細項目の折り畳みを内部状態として持ち、保存はコールバック（`onSubmit`）で親へ渡す。戻り値が真なら入力を初期化する。タイトル入力に連動する書誌候補の表示と、候補選択による自動入力（タイトル・著者・ISBN・表紙）も担う |
-| `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・読了年フィルタ・★4以上フィルタ（スイッチ）・並び替え・検索・統計表示切替、エクスポート（JSON／読了本CSV）/インポート。読了年の選択肢（データに存在する年）は App が `finishedYears` で全データから作って渡し、「すべて」は Toolbar 側で足す。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
+| `src/components/Toolbar.tsx` | `Toolbar` | 総冊数、状態フィルタ・読了年フィルタ・★4以上フィルタ（スイッチ）・並び替え・検索・統計表示切替、エクスポート（JSON／読了本CSV）・読了本タイトル一覧コピー/インポート。読了年の選択肢（データに存在する年）は App が `finishedYears` で全データから作って渡し、「すべて」は Toolbar 側で足す。表示設定は `useViewSettings` から受け取り、インポート用ファイル入力の ref は内部で管理する |
 | `src/components/StatsPanel.tsx` | `StatsPanel` | 統計パネル（状態別の冊数と今年の読了数、読了ペース（月平均冊数）、読了本の平均評価、年間読了目標の入力と進捗バー、月別読了数の棒グラフ、評価別の冊数分布、著者別読了ランキング） |
 | `src/components/RandomPickPanel.tsx` | `RandomPickPanel` | 読みたい本からランダムに1冊をおすすめ表示するパネル。抽選は `pickRandomWantBook` に委譲し、結果は保存しない。読みたい本がなければ描画しない |
 | `src/components/BookCover.tsx` | `BookCover` | 本の表紙。表紙 URL がある本は画像を表示し、読み込みに失敗した場合はプレースホルダへフォールバックする。表紙がない本はタイトルの頭文字を置いたプレースホルダ（背表紙風のライン付き）を表示する |

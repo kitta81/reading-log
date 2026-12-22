@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Book, StorageData } from '../domain/types';
 import type { BookFieldValues } from '../domain/logic';
 import { buildBookFields } from '../domain/logic';
-import { finishedBooksToCsv } from '../domain/csv';
+import { finishedBookTitlesText, finishedBooksToCsv } from '../domain/csv';
 import { loadStorageData, parseStorageJson, saveBooks, serializeBooks } from '../domain/storage';
 
 export type { BookFieldValues };
@@ -92,6 +92,18 @@ export function useBooks() {
     downloadFile(finishedBooksToCsv(books), 'text/csv', 'reading-log-finished.csv');
   };
 
+  // 読了本タイトル一覧をクリップボードへコピーする。読了本が無ければコピーしない
+  const copyFinishedTitles = async (): Promise<'copied' | 'empty' | 'failed'> => {
+    const text = finishedBookTitlesText(books);
+    if (text === '') return 'empty';
+    try {
+      await navigator.clipboard.writeText(text);
+      return 'copied';
+    } catch {
+      return 'failed';
+    }
+  };
+
   const importBooks = async (file: File | null) => {
     if (!file) return;
     try {
@@ -145,6 +157,7 @@ export function useBooks() {
     deleteBook,
     exportBooks,
     exportFinishedCsv,
+    copyFinishedTitles,
     importBooks,
     undoDelete,
     adoptData,
