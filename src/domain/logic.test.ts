@@ -711,6 +711,35 @@ describe('computeBookStats', () => {
     expect(computeBookStats(books, 2026, 13).monthlyAverageFinished).toBeCloseTo(1 / 12);
   });
 
+  it('読了本の平均評価は、読了で評価が★1〜5の整数の本だけを対象に計算する', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 4 }),
+        book({ status: 'finished', rating: 4 }),
+        // 未評価・範囲外・非整数の読了本は対象外
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 2.5 }),
+        // 読了以外の評価は対象外
+        book({ status: 'reading', rating: 1 }),
+        book({ status: 'want', rating: 1 }),
+      ],
+      2026,
+    );
+    expect(stats.ratedFinishedCount).toBe(3);
+    expect(stats.averageFinishedRating).toBeCloseTo(13 / 3);
+  });
+
+  it('平均評価の対象が0冊のときは平均を返さない', () => {
+    const stats = computeBookStats(
+      [book({ status: 'finished', rating: undefined }), book({ status: 'reading', rating: 5 })],
+      2026,
+    );
+    expect(stats.ratedFinishedCount).toBe(0);
+    expect(stats.averageFinishedRating).toBeNull();
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -722,6 +751,8 @@ describe('computeBookStats', () => {
       authorRanking: [],
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
+      averageFinishedRating: null,
+      ratedFinishedCount: 0,
     });
   });
 });
