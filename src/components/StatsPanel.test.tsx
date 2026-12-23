@@ -15,6 +15,8 @@ const stats: BookStats = {
   monthlyAverageFinished: 0.5,
   averageFinishedRating: 4,
   ratedFinishedCount: 3,
+  oldestFinishedDate: '2024-01-02',
+  latestFinishedDate: '2026-12-24',
   authorRanking: [
     { author: 'うえだ', count: 3 },
     { author: 'あおき', count: 2 },
@@ -196,5 +198,17 @@ describe('StatsPanel の年間読了目標', () => {
       'aria-valuenow',
       '100',
     );
+  });
+});
+
+describe('StatsPanel の読了日の範囲', () => {
+  it('最古・最新読了日を表示する', () => {
+    renderPanel();
+    expect(screen.getByText('読了日の範囲: 2024-01-02 〜 2026-12-24')).toBeVisible();
+  });
+
+  it('読了日のある読了本がなければ対象がない旨を表示する', () => {
+    renderPanel({ ...stats, oldestFinishedDate: null, latestFinishedDate: null });
+    expect(screen.getByText('読了日の範囲: 読了日が記録された読了本がありません')).toBeVisible();
   });
 });
