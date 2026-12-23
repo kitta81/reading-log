@@ -126,6 +126,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const finishedByAuthor = new Map<string, number>();
   let ratedFinishedCount = 0;
   let ratedFinishedTotal = 0;
+  let oldestFinishedDate: string | null = null;
+  let latestFinishedDate: string | null = null;
   for (const b of books) {
     byStatus[b.status] += 1;
     // 範囲外・非整数の評価は未評価として数える（インポート経由の不正値対策）
@@ -139,6 +141,15 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       if (rating >= 1) {
         ratedFinishedCount += 1;
         ratedFinishedTotal += rating;
+      }
+      // 読了日の範囲。YYYY-MM-DD 形式のときだけ対象にする（文字列比較で最古・最新を決める）
+      if (b.finishedDate !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(b.finishedDate)) {
+        if (oldestFinishedDate === null || b.finishedDate < oldestFinishedDate) {
+          oldestFinishedDate = b.finishedDate;
+        }
+        if (latestFinishedDate === null || b.finishedDate > latestFinishedDate) {
+          latestFinishedDate = b.finishedDate;
+        }
       }
       const author = b.author.trim();
       if (author !== '') {
@@ -174,6 +185,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     averageFinishedRating:
       ratedFinishedCount === 0 ? null : ratedFinishedTotal / ratedFinishedCount,
     ratedFinishedCount,
+    oldestFinishedDate,
+    latestFinishedDate,
   };
 }
 

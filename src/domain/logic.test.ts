@@ -741,6 +741,44 @@ describe('computeBookStats', () => {
     expect(stats.averageFinishedRating).toBeNull();
   });
 
+  it('読了本の最古・最新読了日を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-03-15' }),
+        book({ status: 'finished', finishedDate: '2024-01-02' }),
+        book({ status: 'finished', finishedDate: '2026-12-24' }),
+      ],
+      2026,
+    );
+    expect(stats.oldestFinishedDate).toBe('2024-01-02');
+    expect(stats.latestFinishedDate).toBe('2026-12-24');
+  });
+
+  it('読了日未設定・形式不正の読了本と読了以外の本は最古・最新読了日の対象に含めない', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-03-15' }),
+        book({ status: 'finished', finishedDate: undefined }),
+        book({ status: 'finished', finishedDate: '2026-1-5' }),
+        book({ status: 'finished', finishedDate: 'not-a-date' }),
+        book({ status: 'reading', finishedDate: '2020-01-01' }),
+        book({ status: 'want', finishedDate: '2030-01-01' }),
+      ],
+      2026,
+    );
+    expect(stats.oldestFinishedDate).toBe('2026-03-15');
+    expect(stats.latestFinishedDate).toBe('2026-03-15');
+  });
+
+  it('読了日のある読了本がなければ最古・最新読了日は null', () => {
+    const stats = computeBookStats(
+      [book({ status: 'finished' }), book({ status: 'reading' })],
+      2026,
+    );
+    expect(stats.oldestFinishedDate).toBeNull();
+    expect(stats.latestFinishedDate).toBeNull();
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -754,6 +792,8 @@ describe('computeBookStats', () => {
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
       ratedFinishedCount: 0,
+      oldestFinishedDate: null,
+      latestFinishedDate: null,
     });
   });
 });
