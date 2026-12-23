@@ -31,8 +31,8 @@ function ShareIcon() {
 }
 
 // 読書中の本の登録日からの経過日数。それ以外の本では何も表示しない
-function ReadingElapsedDays({ book }: { book: Book }) {
-  const days = readingElapsedDays(book, new Date());
+function ReadingElapsedDays({ book, today }: { book: Book; today: Date }) {
+  const days = readingElapsedDays(book, today);
   if (days === null) return null;
   return (
     <Text size="xs" c="dimmed">
@@ -59,6 +59,8 @@ export function BookList({
   onDeleteBook,
 }: BookListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  // 経過日数の基準日。行ごとにずれないよう描画時に一度だけ取得する
+  const today = new Date();
   // クリップボードへコピーしたときのフィードバック表示
   const [copiedNotice, setCopiedNotice] = useState(false);
   const noticeTimer = useRef<number | undefined>(undefined);
@@ -152,7 +154,7 @@ export function BookList({
                       進捗: {book.progress}
                     </Text>
                   )}
-                  <ReadingElapsedDays book={book} />
+                  <ReadingElapsedDays book={book} today={today} />
                 </Group>
                 {book.memo !== undefined && (
                   <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
