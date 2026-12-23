@@ -223,3 +223,17 @@ export function pickRandomWantBook(
   );
   return candidates[index] ?? null;
 }
+
+// 読書中の本の、登録日（ローカル日付）から指定日までの経過日数。
+// 読書開始日は保持していないため起点は登録日時とする。登録当日と未来の登録日時は0日。
+// 読書中以外の本と、登録日時が不正な本は null（表示しない）
+export function readingElapsedDays(book: Book, today: Date): number | null {
+  if (book.status !== 'reading') return null;
+  const created = new Date(book.createdAt);
+  if (Number.isNaN(created.getTime())) return null;
+  // 時刻の差ではなくローカル日付同士の差にする（正午で生成して夏時間の移行日のずれを避ける）
+  const createdDay = new Date(created.getFullYear(), created.getMonth(), created.getDate(), 12);
+  const todayDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  const days = Math.round((todayDay.getTime() - createdDay.getTime()) / 86_400_000);
+  return Math.max(0, days);
+}

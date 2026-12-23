@@ -8,6 +8,7 @@ import {
   matchesQuery,
   normalizeAnnualGoal,
   pickRandomWantBook,
+  readingElapsedDays,
   todayString,
 } from './logic';
 import { statusLabel } from './types';
@@ -834,5 +835,44 @@ describe('pickRandomWantBook', () => {
 
   it('乱数が1以上でも範囲内に収める', () => {
     expect(pickRandomWantBook([wantA, wantB], () => 1)).toBe(wantB);
+  });
+});
+
+describe('readingElapsedDays', () => {
+  const today = new Date(2026, 11, 24, 18, 0);
+
+  it('読書中の本は登録日から今日までの経過日数を返す', () => {
+    const b = book({
+      status: 'reading',
+      createdAt: new Date(2026, 11, 20, 9, 0).toISOString(),
+    });
+    expect(readingElapsedDays(b, today)).toBe(4);
+  });
+
+  it('登録当日は0日を返す', () => {
+    const b = book({
+      status: 'reading',
+      createdAt: new Date(2026, 11, 24, 9, 0).toISOString(),
+    });
+    expect(readingElapsedDays(b, today)).toBe(0);
+  });
+
+  it('登録日時が未来でも0日を返す', () => {
+    const b = book({
+      status: 'reading',
+      createdAt: new Date(2026, 11, 25, 9, 0).toISOString(),
+    });
+    expect(readingElapsedDays(b, today)).toBe(0);
+  });
+
+  it('読書中以外の本は null を返す', () => {
+    const createdAt = new Date(2026, 11, 20, 9, 0).toISOString();
+    expect(readingElapsedDays(book({ status: 'want', createdAt }), today)).toBeNull();
+    expect(readingElapsedDays(book({ status: 'finished', createdAt }), today)).toBeNull();
+  });
+
+  it('登録日時が不正な本は null を返す', () => {
+    const b = book({ status: 'reading', createdAt: 'invalid' });
+    expect(readingElapsedDays(b, today)).toBeNull();
   });
 });
