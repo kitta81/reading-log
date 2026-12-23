@@ -23,6 +23,7 @@ function stubClipboard(value: { writeText: (text: string) => Promise<void> } | u
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   stubShare(undefined);
   stubClipboard(undefined);
   vi.restoreAllMocks();
@@ -105,5 +106,47 @@ describe('BookList の進捗メモ表示', () => {
   it('進捗メモが空文字の本はラベルだけの表示にならない', () => {
     renderWithProgress('');
     expect(screen.queryByText(/^進捗:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('BookList の経過日数表示', () => {
+  function renderBooks(books: Book[]) {
+    return render(
+      <MantineProvider>
+        <BookList
+          books={books}
+          totalCount={books.length}
+          onEditingChange={() => undefined}
+          onUpdateBook={() => undefined}
+          onDeleteBook={() => undefined}
+        />
+      </MantineProvider>,
+    );
+  }
+
+  it('読書中の本は登録からの経過日数が表示される', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 24, 18, 0));
+    renderBooks([
+      {
+        ...book,
+        status: 'reading',
+        createdAt: new Date(2026, 11, 20, 9, 0).toISOString(),
+      },
+    ]);
+    expect(screen.getByText('登録から4日')).toBeVisible();
+  });
+
+  it('読了の本には経過日数が表示されない', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 24, 18, 0));
+    renderBooks([
+      {
+        ...book,
+        status: 'finished',
+        createdAt: new Date(2026, 11, 20, 9, 0).toISOString(),
+      },
+    ]);
+    expect(screen.queryByText(/^登録から/)).not.toBeInTheDocument();
   });
 });
