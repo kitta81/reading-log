@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Group, Paper, Rating, Stack, Text } from '@mantine/core';
 import type { Book } from '../domain/types';
 import { STATUS_COLORS, statusLabel } from '../domain/types';
-import type { BookFieldValues } from '../domain/logic';
+import { readingElapsedDays, type BookFieldValues } from '../domain/logic';
 import { shareBook } from '../lib/share';
 import { BookCover } from './BookCover';
 import { BookForm } from './BookForm';
@@ -27,6 +27,17 @@ function ShareIcon() {
       <path d="m8.59 13.51 6.83 3.98" />
       <path d="m15.41 6.51-6.82 3.98" />
     </svg>
+  );
+}
+
+// 読書中の本の登録日からの経過日数。それ以外の本では何も表示しない
+function ReadingElapsedDays({ book }: { book: Book }) {
+  const days = readingElapsedDays(book, new Date());
+  if (days === null) return null;
+  return (
+    <Text size="xs" c="dimmed">
+      登録から{days}日
+    </Text>
   );
 }
 
@@ -141,6 +152,7 @@ export function BookList({
                       進捗: {book.progress}
                     </Text>
                   )}
+                  <ReadingElapsedDays book={book} />
                 </Group>
                 {book.memo !== undefined && (
                   <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
