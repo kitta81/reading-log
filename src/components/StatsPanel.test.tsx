@@ -96,6 +96,8 @@ describe('StatsPanel の月別グラフ', () => {
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
       ratedFinishedCount: 0,
+      oldestFinishedDate: null,
+      latestFinishedDate: null,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -130,6 +132,8 @@ describe('StatsPanel の評価別分布', () => {
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
       ratedFinishedCount: 0,
+      oldestFinishedDate: null,
+      latestFinishedDate: null,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));

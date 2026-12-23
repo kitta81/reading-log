@@ -90,4 +90,8 @@ export interface BookStats {
   averageFinishedRating: number | null;
   // 平均評価の対象冊数（評価済みの読了本）
   ratedFinishedCount: number;
+  // 最古の読了日。対象は「読了」で読了日が YYYY-MM-DD 形式の本のみ。対象がなければ null
+  oldestFinishedDate: string | null;
+  // 最新の読了日。対象は最古と同じ。対象がなければ null
+  latestFinishedDate: string | null;
 }
