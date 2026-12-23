@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.12.0...reading-log-v0.13.0) (2026-12-23)
+
+
+### 新機能
+
+* 読了本の最古・最新読了日を統計パネルに表示する ([#92](https://github.com/kitta81/reading-log/issues/92)) ([f6546fe](https://github.com/kitta81/reading-log/commit/f6546febfea20e57ee763a491c036481b01329f6))
+* 読書中の本の登録からの経過日数を一覧に表示する ([#89](https://github.com/kitta81/reading-log/issues/89)) ([ae4313d](https://github.com/kitta81/reading-log/commit/ae4313d2d6f2a3fae601642cbbff0f0fa76acdbd))
+
 ## [0.12.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.11.0...reading-log-v0.12.0) (2026-12-22)
 
 
