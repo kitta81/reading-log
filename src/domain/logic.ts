@@ -174,7 +174,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
     });
   // 中央値は評価を昇順に並べ、奇数冊では中央の値、偶数冊では中央2値の平均
-  const sortedRatings = [...ratedFinishedRatings].sort((a, b) => a - b);
+  const sortedRatings = ratedFinishedRatings.sort((a, b) => a - b);
   const mid = Math.floor(sortedRatings.length / 2);
   const medianFinishedRating =
     sortedRatings.length === 0
