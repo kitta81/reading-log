@@ -18,6 +18,7 @@ const stats: BookStats = {
   ratedFinishedCount: 3,
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
+  authorCount: 6,
   authorRanking: [
     { author: 'うえだ', count: 3 },
     { author: 'あおき', count: 2 },
@@ -109,6 +110,7 @@ describe('StatsPanel の月別グラフ', () => {
       ratedFinishedCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
+      authorCount: 0,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -146,6 +148,7 @@ describe('StatsPanel の評価別分布', () => {
       ratedFinishedCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
+      authorCount: 0,
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
@@ -262,5 +265,17 @@ describe('StatsPanel の読了本の評価の中央値', () => {
   it('対象が0冊の場合は中央値ではなく対象がない旨を表示する', () => {
     renderPanel({ ...stats, medianFinishedRating: null, ratedFinishedCount: 0 });
     expect(screen.getByText('読了本の評価の中央値: 評価済みの読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の登録著者数', () => {
+  it('登録著者数を表示する', () => {
+    renderPanel({ ...stats, authorCount: 6 });
+    expect(screen.getByText('登録著者数: 6 人')).toBeVisible();
+  });
+
+  it('著者がいなければ0人と表示する', () => {
+    renderPanel({ ...stats, authorCount: 0 });
+    expect(screen.getByText('登録著者数: 0 人')).toBeVisible();
   });
 });

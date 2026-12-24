@@ -82,6 +82,8 @@ export interface BookStats {
   byRating: number[];
   // 著者別読了ランキング。冊数降順、同数は著者名昇順（文字列比較）
   authorRanking: AuthorRankingEntry[];
+  // 登録著者数。全ての本を対象に、著者名の前後の空白を取り除いて重複を除いた人数。著者未入力は数えない
+  authorCount: number;
   // 読了ペースの対象月数。1月から現在の月までの月数（1〜12）
   elapsedMonths: number;
   // 読了ペース。今年の読了数を elapsedMonths で割った月平均冊数
