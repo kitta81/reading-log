@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.13.0...reading-log-v0.14.0) (2026-12-24)
+
+
+### 新機能
+
+* ステータス別冊数サマリーのコピーボタンを追加する ([#94](https://github.com/kitta81/reading-log/issues/94)) ([299bceb](https://github.com/kitta81/reading-log/commit/299bceb9814078799871243103b6913062c18071))
+* 登録著者数の表示を追加する ([#99](https://github.com/kitta81/reading-log/issues/99)) ([ffe7ef6](https://github.com/kitta81/reading-log/commit/ffe7ef69e3de67a8ab52fd6b84d2ad47a82f8983))
+* 読了本の評価の中央値表示を追加する ([#97](https://github.com/kitta81/reading-log/issues/97)) ([8d60ea4](https://github.com/kitta81/reading-log/commit/8d60ea46364bfd2b4f718c050791bc6c26c3453d))
+
 ## [0.13.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.12.0...reading-log-v0.13.0) (2026-12-23)
 
 
