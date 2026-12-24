@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { StatsPanel } from './StatsPanel';
 import type { BookStats } from '../domain/types';
@@ -26,6 +26,15 @@ const stats: BookStats = {
     { author: 'かとう', count: 1 },
   ],
 };
+
+function stubClipboard(value: { writeText: (text: string) => Promise<void> } | undefined): void {
+  Object.defineProperty(window.navigator, 'clipboard', { value, configurable: true });
+}
+
+afterEach(() => {
+  stubClipboard(undefined);
+  vi.restoreAllMocks();
+});
 
 function renderPanel(
   s: BookStats = stats,
@@ -214,5 +223,29 @@ describe('StatsPanel の読了日の範囲', () => {
   it('読了日のある読了本がなければ対象がない旨を表示する', () => {
     renderPanel({ ...stats, oldestFinishedDate: null, latestFinishedDate: null });
     expect(screen.getByText('読了日の範囲: 読了日が記録された読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel のステータス別冊数サマリーのコピー', () => {
+  it('ボタンを押すと合計とステータス別の冊数がコピーされ、成功メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(async () => undefined);
+    stubClipboard({ writeText });
+    renderPanel({ ...stats, total: 6, byStatus: { want: 1, reading: 2, finished: 3 } });
+    await user.click(screen.getByRole('button', { name: 'ステータス別冊数をコピー' }));
+    expect(writeText).toHaveBeenCalledWith('合計 6 冊\n読みたい 1 冊\n読書中 2 冊\n読了 3 冊');
+    expect(await screen.findByText('ステータス別冊数をコピーしました')).toBeVisible();
+  });
+
+  it('コピーに失敗した場合は失敗メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    stubClipboard({
+      writeText: vi.fn(async () => {
+        throw new Error('denied');
+      }),
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'ステータス別冊数をコピー' }));
+    expect(await screen.findByText('コピーに失敗しました')).toBeVisible();
   });
 });
