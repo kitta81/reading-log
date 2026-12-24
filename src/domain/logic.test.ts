@@ -733,6 +733,48 @@ describe('computeBookStats', () => {
     expect(stats.averageFinishedRating).toBeCloseTo(13 / 3);
   });
 
+  it('読了本の評価の中央値は、奇数冊では中央の値、偶数冊では中央2値の平均を返す', () => {
+    const odd = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 3 }),
+        book({ status: 'finished', rating: 4 }),
+      ],
+      2026,
+    );
+    expect(odd.medianFinishedRating).toBe(4);
+    const even = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 4 }),
+        book({ status: 'finished', rating: 4 }),
+        book({ status: 'finished', rating: 2 }),
+      ],
+      2026,
+    );
+    expect(even.medianFinishedRating).toBe(4);
+    const evenHalf = computeBookStats(
+      [book({ status: 'finished', rating: 5 }), book({ status: 'finished', rating: 4 })],
+      2026,
+    );
+    expect(evenHalf.medianFinishedRating).toBe(4.5);
+  });
+
+  it('中央値の対象は平均評価と同じで、未評価・範囲外・非整数・読了以外を含めない', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 2.5 }),
+        book({ status: 'reading', rating: 1 }),
+        book({ status: 'want', rating: 1 }),
+      ],
+      2026,
+    );
+    expect(stats.medianFinishedRating).toBe(5);
+  });
+
   it('平均評価の対象が0冊のときは平均を返さない', () => {
     const stats = computeBookStats(
       [book({ status: 'finished', rating: undefined }), book({ status: 'reading', rating: 5 })],
@@ -740,6 +782,7 @@ describe('computeBookStats', () => {
     );
     expect(stats.ratedFinishedCount).toBe(0);
     expect(stats.averageFinishedRating).toBeNull();
+    expect(stats.medianFinishedRating).toBeNull();
   });
 
   it('読了本の最古・最新読了日を返す', () => {
@@ -792,6 +835,7 @@ describe('computeBookStats', () => {
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
+      medianFinishedRating: null,
       ratedFinishedCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
