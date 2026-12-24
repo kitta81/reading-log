@@ -190,6 +190,16 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   };
 }
 
+// ステータス別冊数サマリーをコピー用のテキストにする。合計とステータス別の冊数を1行ずつ表す
+export function formatStatusSummary(stats: Pick<BookStats, 'total' | 'byStatus'>): string {
+  return [
+    `合計 ${stats.total} 冊`,
+    `読みたい ${stats.byStatus.want} 冊`,
+    `読書中 ${stats.byStatus.reading} 冊`,
+    `読了 ${stats.byStatus.finished} 冊`,
+  ].join('\n');
+}
+
 export interface AnnualGoalProgress {
   // 達成率（%）。目標を上回った場合は100を超える
   percent: number;
