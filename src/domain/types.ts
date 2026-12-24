@@ -88,7 +88,9 @@ export interface BookStats {
   monthlyAverageFinished: number;
   // 読了本の平均評価。対象は「読了」で評価が★1〜5の整数の本のみ。対象が0冊なら null
   averageFinishedRating: number | null;
-  // 平均評価の対象冊数（評価済みの読了本）
+  // 読了本の評価の中央値。対象は平均評価と同じ。偶数冊では中央2値の平均。対象が0冊なら null
+  medianFinishedRating: number | null;
+  // 平均評価・中央値の対象冊数（評価済みの読了本）
   ratedFinishedCount: number;
   // 最古の読了日。対象は「読了」で読了日が YYYY-MM-DD 形式の本のみ。対象がなければ null
   oldestFinishedDate: string | null;

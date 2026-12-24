@@ -24,7 +24,7 @@ interface StatsPanelProps {
 const CHART_MAX_HEIGHT = 64;
 
 // 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
-// 読了ペース（月平均冊数）、読了本の平均評価、読了日の範囲（最古・最新）、評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
+// 読了ペース（月平均冊数）、読了本の平均評価と評価の中央値、読了日の範囲（最古・最新）、評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す。
   // 同じ文言の連続クリックでもタイマーを張り直せるよう、表示のたびに新しいオブジェクトにする
@@ -83,6 +83,11 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
           {stats.averageFinishedRating === null
             ? '読了本の平均評価: 評価済みの読了本がありません'
             : `読了本の平均評価: ★${stats.averageFinishedRating.toFixed(1)}（評価済み ${stats.ratedFinishedCount} 冊）`}
+        </Text>
+        <Text size="sm">
+          {stats.medianFinishedRating === null
+            ? '読了本の評価の中央値: 評価済みの読了本がありません'
+            : `読了本の評価の中央値: ★${stats.medianFinishedRating.toFixed(1)}（評価済み ${stats.ratedFinishedCount} 冊）`}
         </Text>
         <Text size="sm">
           {stats.oldestFinishedDate === null || stats.latestFinishedDate === null

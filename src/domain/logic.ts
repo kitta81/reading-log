@@ -126,6 +126,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const finishedByAuthor = new Map<string, number>();
   let ratedFinishedCount = 0;
   let ratedFinishedTotal = 0;
+  const ratedFinishedRatings: number[] = [];
   let oldestFinishedDate: string | null = null;
   let latestFinishedDate: string | null = null;
   for (const b of books) {
@@ -141,6 +142,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       if (rating >= 1) {
         ratedFinishedCount += 1;
         ratedFinishedTotal += rating;
+        ratedFinishedRatings.push(rating);
       }
       // 読了日の範囲。YYYY-MM-DD 形式のときだけ対象にする（文字列比較で最古・最新を決める）
       if (b.finishedDate !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(b.finishedDate)) {
@@ -171,6 +173,15 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       if (b.count !== a.count) return b.count - a.count;
       return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
     });
+  // 中央値は評価を昇順に並べ、奇数冊では中央の値、偶数冊では中央2値の平均
+  const sortedRatings = [...ratedFinishedRatings].sort((a, b) => a - b);
+  const mid = Math.floor(sortedRatings.length / 2);
+  const medianFinishedRating =
+    sortedRatings.length === 0
+      ? null
+      : sortedRatings.length % 2 === 1
+        ? (sortedRatings[mid] ?? null)
+        : ((sortedRatings[mid - 1] ?? 0) + (sortedRatings[mid] ?? 0)) / 2;
   // 読了ペースは1月から現在の月までの月平均。月が範囲外でも1〜12月に収める
   const elapsedMonths = Math.min(12, Math.max(1, Math.trunc(currentMonth) || 1));
   return {
@@ -184,6 +195,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     monthlyAverageFinished: finishedThisYear / elapsedMonths,
     averageFinishedRating:
       ratedFinishedCount === 0 ? null : ratedFinishedTotal / ratedFinishedCount,
+    medianFinishedRating,
     ratedFinishedCount,
     oldestFinishedDate,
     latestFinishedDate,
