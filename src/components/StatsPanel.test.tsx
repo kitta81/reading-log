@@ -14,6 +14,7 @@ const stats: BookStats = {
   elapsedMonths: 6,
   monthlyAverageFinished: 0.5,
   averageFinishedRating: 4,
+  medianFinishedRating: 4,
   ratedFinishedCount: 3,
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
@@ -104,6 +105,7 @@ describe('StatsPanel の月別グラフ', () => {
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
+      medianFinishedRating: null,
       ratedFinishedCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
@@ -140,6 +142,7 @@ describe('StatsPanel の評価別分布', () => {
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
+      medianFinishedRating: null,
       ratedFinishedCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
@@ -247,5 +250,17 @@ describe('StatsPanel のステータス別冊数サマリーのコピー', () =>
     renderPanel();
     await user.click(screen.getByRole('button', { name: 'ステータス別冊数をコピー' }));
     expect(await screen.findByText('コピーに失敗しました')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了本の評価の中央値', () => {
+  it('中央値を小数第1位まで対象冊数とともに表示する', () => {
+    renderPanel({ ...stats, medianFinishedRating: 4.5, ratedFinishedCount: 4 });
+    expect(screen.getByText('読了本の評価の中央値: ★4.5（評価済み 4 冊）')).toBeVisible();
+  });
+
+  it('対象が0冊の場合は中央値ではなく対象がない旨を表示する', () => {
+    renderPanel({ ...stats, medianFinishedRating: null, ratedFinishedCount: 0 });
+    expect(screen.getByText('読了本の評価の中央値: 評価済みの読了本がありません')).toBeVisible();
   });
 });
