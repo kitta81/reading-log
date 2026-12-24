@@ -690,6 +690,27 @@ describe('computeBookStats', () => {
     ]);
   });
 
+  it('登録著者数は全ステータスの著者を空白除去・重複除去して数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ author: 'あおき', status: 'finished' }),
+        book({ author: ' あおき ', status: 'reading' }),
+        book({ author: 'いとう', status: 'want' }),
+        book({ author: 'うえだ', status: 'finished' }),
+        // 著者未入力（空白のみを含む）は数えない
+        book({ author: '', status: 'finished' }),
+        book({ author: '  ', status: 'want' }),
+      ],
+      2026,
+    );
+    expect(stats.authorCount).toBe(3);
+  });
+
+  it('著者が入力された本がなければ登録著者数は0', () => {
+    const stats = computeBookStats([book({ author: '' }), book({ author: '  ' })], 2026);
+    expect(stats.authorCount).toBe(0);
+  });
+
   it('読了ペースは今年の読了数を1月から現在の月までの月数で割る', () => {
     const stats = computeBookStats(
       [
@@ -832,6 +853,7 @@ describe('computeBookStats', () => {
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
+      authorCount: 0,
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
       averageFinishedRating: null,
