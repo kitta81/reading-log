@@ -26,8 +26,9 @@ const CHART_MAX_HEIGHT = 64;
 // 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
 // 読了ペース（月平均冊数）、読了本の平均評価、読了日の範囲（最古・最新）、評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
-  // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す
-  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す。
+  // 同じ文言の連続クリックでもタイマーを張り直せるよう、表示のたびに新しいオブジェクトにする
+  const [copyMessage, setCopyMessage] = useState<{ text: string } | null>(null);
   useEffect(() => {
     if (copyMessage === null) return undefined;
     const timer = window.setTimeout(() => setCopyMessage(null), 3000);
@@ -37,9 +38,9 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
   const handleCopyStatusSummary = async () => {
     try {
       await navigator.clipboard.writeText(formatStatusSummary(stats));
-      setCopyMessage('ステータス別冊数をコピーしました');
+      setCopyMessage({ text: 'ステータス別冊数をコピーしました' });
     } catch {
-      setCopyMessage('コピーに失敗しました');
+      setCopyMessage({ text: 'コピーに失敗しました' });
     }
   };
   const max = Math.max(...stats.monthlyFinished, 0);
@@ -67,7 +68,7 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
           </Button>
           {copyMessage !== null && (
             <Text size="sm" aria-live="polite">
-              {copyMessage}
+              {copyMessage.text}
             </Text>
           )}
         </Group>
