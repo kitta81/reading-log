@@ -1,5 +1,16 @@
-import { Badge, Box, Group, NumberInput, Paper, Progress, Stack, Text } from '@mantine/core';
-import { annualGoalProgress, normalizeAnnualGoal } from '../domain/logic';
+import { useEffect, useState } from 'react';
+import {
+  Badge,
+  Box,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Progress,
+  Stack,
+  Text,
+} from '@mantine/core';
+import { annualGoalProgress, formatStatusSummary, normalizeAnnualGoal } from '../domain/logic';
 import type { BookStats } from '../domain/types';
 
 interface StatsPanelProps {
@@ -15,7 +26,22 @@ const CHART_MAX_HEIGHT = 64;
 // 統計パネル。状態別の冊数と今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
 // 読了ペース（月平均冊数）、読了本の平均評価、読了日の範囲（最古・最新）、評価別の冊数分布、著者別読了ランキング（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
+  // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (copyMessage === null) return undefined;
+    const timer = window.setTimeout(() => setCopyMessage(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copyMessage]);
   if (stats === undefined) return null;
+  const handleCopyStatusSummary = async () => {
+    try {
+      await navigator.clipboard.writeText(formatStatusSummary(stats));
+      setCopyMessage('ステータス別冊数をコピーしました');
+    } catch {
+      setCopyMessage('コピーに失敗しました');
+    }
+  };
   const max = Math.max(...stats.monthlyFinished, 0);
   const summary = stats.monthlyFinished.map((count, i) => `${i + 1}月${count}冊`).join('、');
   const ratingRows = [5, 4, 3, 2, 1, 0].map((rating) => ({
@@ -35,6 +61,16 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
           読みたい {stats.byStatus.want} 冊 ・ 読書中 {stats.byStatus.reading} 冊 ・ 読了{' '}
           {stats.byStatus.finished} 冊
         </Text>
+        <Group gap="xs" align="center">
+          <Button variant="default" size="xs" onClick={() => void handleCopyStatusSummary()}>
+            ステータス別冊数をコピー
+          </Button>
+          {copyMessage !== null && (
+            <Text size="sm" aria-live="polite">
+              {copyMessage}
+            </Text>
+          )}
+        </Group>
         <Text size="sm">
           {year}年の読了 {stats.finishedThisYear} 冊
         </Text>
