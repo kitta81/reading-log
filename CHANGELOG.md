@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.14.0...reading-log-v0.15.0) (2026-12-25)
+
+
+### 新機能
+
+* 著者別の平均評価を統計パネルに表示する ([#106](https://github.com/kitta81/reading-log/issues/106)) ([44292d0](https://github.com/kitta81/reading-log/commit/44292d019becf4af574844661114e1678091be62))
+* 読了日の曜日別冊数を統計パネルに表示する ([#104](https://github.com/kitta81/reading-log/issues/104)) ([cf9826c](https://github.com/kitta81/reading-log/commit/cf9826c93a3c1c1215c6254fdceba7130f85c693))
+* 読了月別の平均評価を統計パネルに表示する ([#101](https://github.com/kitta81/reading-log/issues/101)) ([33dec37](https://github.com/kitta81/reading-log/commit/33dec37ffb02fdbb2af664a6f5368526e5854aea))
+
 ## [0.14.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.13.0...reading-log-v0.14.0) (2026-12-24)
 
 
