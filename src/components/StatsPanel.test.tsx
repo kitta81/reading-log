@@ -19,6 +19,7 @@ const stats: BookStats = {
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
   authorCount: 6,
+  finishedByWeekday: [2, 0, 1, 0, 0, 3, 1],
   monthlyAverageRatings: [
     { average: 4.5, count: 2 },
     null,
@@ -106,9 +107,29 @@ describe('StatsPanel の読了月別の平均評価', () => {
     renderPanel({
       ...stats,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
+      finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
     });
     expect(screen.getByText('2026年の読了月別の平均評価')).toBeVisible();
     expect(screen.getByText('評価済みの読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了日の曜日別冊数', () => {
+  it('月曜から日曜まで全曜日の冊数を表示する', () => {
+    renderPanel();
+    expect(screen.getByText('読了日の曜日別冊数')).toBeVisible();
+    expect(screen.getByText('月曜 2冊')).toBeVisible();
+    expect(screen.getByText('火曜 0冊')).toBeVisible();
+    expect(screen.getByText('水曜 1冊')).toBeVisible();
+    expect(screen.getByText('土曜 3冊')).toBeVisible();
+    expect(screen.getByText('日曜 1冊')).toBeVisible();
+  });
+
+  it('対象がなくても全曜日を0冊と表示する', () => {
+    renderPanel({ ...stats, finishedByWeekday: [0, 0, 0, 0, 0, 0, 0] });
+    expect(screen.getByText('読了日の曜日別冊数')).toBeVisible();
+    expect(screen.getByText('月曜 0冊')).toBeVisible();
+    expect(screen.getByText('日曜 0冊')).toBeVisible();
   });
 });
 
@@ -145,6 +166,7 @@ describe('StatsPanel の月別グラフ', () => {
       latestFinishedDate: null,
       authorCount: 0,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
+      finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -184,6 +206,7 @@ describe('StatsPanel の評価別分布', () => {
       latestFinishedDate: null,
       authorCount: 0,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
+      finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));

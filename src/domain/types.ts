@@ -86,6 +86,8 @@ export interface BookStats {
   monthlyFinished: number[];
   // 評価別の冊数。index 0 が未評価、1〜5 が★1〜5。対象は全ての本
   byRating: number[];
+  // 読了日の曜日別冊数。index 0 が月曜、6 が日曜。対象は実在する読了日の読了本のみ
+  finishedByWeekday: number[];
   // 今年の読了月別の平均評価。index 0 が1月。対象が無い月は null
   monthlyAverageRatings: (MonthlyAverageRating | null)[];
   // 著者別読了ランキング。冊数降順、同数は著者名昇順（文字列比較）

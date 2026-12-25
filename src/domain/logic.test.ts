@@ -867,6 +867,28 @@ describe('computeBookStats', () => {
     expect(stats.latestFinishedDate).toBeNull();
   });
 
+  it('読了日の曜日別冊数は月曜始まりで、実在する読了日の読了本だけを数える', () => {
+    const stats = computeBookStats(
+      [
+        // 2026-12-21 は月曜、2026-12-26 は土曜、2026-12-27 は日曜
+        book({ status: 'finished', finishedDate: '2026-12-21' }),
+        book({ status: 'finished', finishedDate: '2026-12-21' }),
+        book({ status: 'finished', finishedDate: '2026-12-26' }),
+        book({ status: 'finished', finishedDate: '2026-12-27' }),
+        // 年が100未満でも2桁年として1900年代に寄せず、その年の月曜として数える
+        book({ status: 'finished', finishedDate: '0026-12-21' }),
+        // 読了日未設定・形式不正・実在しない日付・読了以外は数えない
+        book({ status: 'finished', finishedDate: undefined }),
+        book({ status: 'finished', finishedDate: '2026-2-3' }),
+        book({ status: 'finished', finishedDate: '2026-02-30' }),
+        book({ status: 'reading', finishedDate: '2026-12-21' }),
+      ],
+      2026,
+    );
+    // index 0 が月曜、6 が日曜
+    expect(stats.finishedByWeekday).toEqual([3, 0, 0, 0, 0, 1, 1]);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -875,6 +897,7 @@ describe('computeBookStats', () => {
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
+      finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
       authorCount: 0,
