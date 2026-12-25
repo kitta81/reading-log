@@ -806,6 +806,29 @@ describe('computeBookStats', () => {
     expect(stats.medianFinishedRating).toBeNull();
   });
 
+  it('読了月別の平均評価は今年の月ごとに評価済み読了本だけを対象に計算する', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5, finishedDate: '2026-01-10' }),
+        book({ status: 'finished', rating: 4, finishedDate: '2026-01-20' }),
+        book({ status: 'finished', rating: 3, finishedDate: '2026-03-05' }),
+        // 未評価・範囲外・非整数は対象外
+        book({ status: 'finished', rating: undefined, finishedDate: '2026-01-15' }),
+        book({ status: 'finished', rating: 6, finishedDate: '2026-03-06' }),
+        book({ status: 'finished', rating: 2.5, finishedDate: '2026-03-07' }),
+        // 今年以外・読了以外・読了日なしは対象外
+        book({ status: 'finished', rating: 1, finishedDate: '2025-01-10' }),
+        book({ status: 'reading', rating: 1, finishedDate: '2026-01-10' }),
+        book({ status: 'finished', rating: 1, finishedDate: undefined }),
+      ],
+      2026,
+    );
+    expect(stats.monthlyAverageRatings[0]).toEqual({ average: 4.5, count: 2 });
+    expect(stats.monthlyAverageRatings[1]).toBeNull();
+    expect(stats.monthlyAverageRatings[2]).toEqual({ average: 3, count: 1 });
+    expect(stats.monthlyAverageRatings).toHaveLength(12);
+  });
+
   it('読了本の最古・最新読了日を返す', () => {
     const stats = computeBookStats(
       [
@@ -851,6 +874,7 @@ describe('computeBookStats', () => {
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
       authorCount: 0,
@@ -867,15 +891,15 @@ describe('computeBookStats', () => {
 
 describe('formatStatusSummary', () => {
   it('合計とステータス別の冊数を1行ずつ改行区切りで表す', () => {
-    expect(
-      formatStatusSummary({ total: 6, byStatus: { want: 1, reading: 2, finished: 3 } }),
-    ).toBe('合計 6 冊\n読みたい 1 冊\n読書中 2 冊\n読了 3 冊');
+    expect(formatStatusSummary({ total: 6, byStatus: { want: 1, reading: 2, finished: 3 } })).toBe(
+      '合計 6 冊\n読みたい 1 冊\n読書中 2 冊\n読了 3 冊',
+    );
   });
 
   it('本が0冊でも0冊として表す', () => {
-    expect(
-      formatStatusSummary({ total: 0, byStatus: { want: 0, reading: 0, finished: 0 } }),
-    ).toBe('合計 0 冊\n読みたい 0 冊\n読書中 0 冊\n読了 0 冊');
+    expect(formatStatusSummary({ total: 0, byStatus: { want: 0, reading: 0, finished: 0 } })).toBe(
+      '合計 0 冊\n読みたい 0 冊\n読書中 0 冊\n読了 0 冊',
+    );
   });
 });
 
