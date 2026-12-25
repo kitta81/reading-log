@@ -72,6 +72,13 @@ export interface MonthlyAverageRating {
   count: number;
 }
 
+// 著者別の平均評価の1行。対象は「読了」で評価が★1〜5の整数、著者が入力されている本のみ
+export interface AuthorAverageRating {
+  author: string;
+  average: number;
+  count: number;
+}
+
 // 著者別読了ランキングの1行。対象は「読了」状態で著者が入力されている本のみ
 export interface AuthorRankingEntry {
   author: string;
@@ -90,6 +97,8 @@ export interface BookStats {
   finishedByWeekday: number[];
   // 今年の読了月別の平均評価。index 0 が1月。対象が無い月は null
   monthlyAverageRatings: (MonthlyAverageRating | null)[];
+  // 著者別の平均評価。平均降順、同点は冊数降順、それも同数は著者名昇順（文字列比較）
+  authorAverageRatings: AuthorAverageRating[];
   // 著者別読了ランキング。冊数降順、同数は著者名昇順（文字列比較）
   authorRanking: AuthorRankingEntry[];
   // 登録著者数。全ての本を対象に、著者名の前後の空白を取り除いて重複を除いた人数。著者未入力は数えない

@@ -889,6 +889,32 @@ describe('computeBookStats', () => {
     expect(stats.finishedByWeekday).toEqual([3, 0, 0, 0, 0, 1, 1]);
   });
 
+  it('著者別の平均評価は評価済み読了本だけを対象に平均降順・冊数降順・著者名昇順に並ぶ', () => {
+    const stats = computeBookStats(
+      [
+        book({ author: 'うえだ', status: 'finished', rating: 5 }),
+        book({ author: 'うえだ', status: 'finished', rating: 4 }),
+        book({ author: ' あおき ', status: 'finished', rating: 5 }),
+        book({ author: 'いとう', status: 'finished', rating: 4 }),
+        book({ author: 'いとう', status: 'finished', rating: 5 }),
+        book({ author: 'えんどう', status: 'finished', rating: 3 }),
+        // 未評価・範囲外・読了以外・著者未入力は対象外
+        book({ author: 'うえだ', status: 'finished', rating: undefined }),
+        book({ author: 'うえだ', status: 'finished', rating: 6 }),
+        book({ author: 'あおき', status: 'reading', rating: 1 }),
+        book({ author: '', status: 'finished', rating: 5 }),
+        book({ author: '  ', status: 'finished', rating: 5 }),
+      ],
+      2026,
+    );
+    expect(stats.authorAverageRatings).toEqual([
+      { author: 'あおき', average: 5, count: 1 },
+      { author: 'いとう', average: 4.5, count: 2 },
+      { author: 'うえだ', average: 4.5, count: 2 },
+      { author: 'えんどう', average: 3, count: 1 },
+    ]);
+  });
+
   it('本が0冊のときはすべて0', () => {
     const stats = computeBookStats([], 2026);
     expect(stats).toEqual({
@@ -898,6 +924,7 @@ describe('computeBookStats', () => {
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
+      authorAverageRatings: [],
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
       authorCount: 0,

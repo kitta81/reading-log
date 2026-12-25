@@ -127,6 +127,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const finishedByWeekday: number[] = Array.from({ length: 7 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
   const finishedByAuthor = new Map<string, number>();
+  const ratingByAuthor = new Map<string, { total: number; count: number }>();
   const authors = new Set<string>();
   let ratedFinishedCount = 0;
   let ratedFinishedTotal = 0;
@@ -184,6 +185,13 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       if (author !== '') {
         finishedByAuthor.set(author, (finishedByAuthor.get(author) ?? 0) + 1);
       }
+      // 著者別の平均評価は評価が★1〜5の整数の読了本だけを対象にする
+      if (author !== '' && rating >= 1) {
+        const entry = ratingByAuthor.get(author) ?? { total: 0, count: 0 };
+        entry.total += rating;
+        entry.count += 1;
+        ratingByAuthor.set(author, entry);
+      }
     }
     if (b.status === 'finished' && b.finishedDate?.startsWith(`${year}-`)) {
       finishedThisYear += 1;
@@ -202,6 +210,14 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const authorRanking = [...finishedByAuthor.entries()]
     .map(([author, count]) => ({ author, count }))
     .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
+    });
+  // 平均降順、同点は冊数降順、それも同数は著者名昇順で決定的に並べる
+  const authorAverageRatings = [...ratingByAuthor.entries()]
+    .map(([author, entry]) => ({ author, average: entry.total / entry.count, count: entry.count }))
+    .sort((a, b) => {
+      if (b.average !== a.average) return b.average - a.average;
       if (b.count !== a.count) return b.count - a.count;
       return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
     });
@@ -227,6 +243,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     ),
     byRating,
     authorRanking,
+    authorAverageRatings,
     authorCount: authors.size,
     elapsedMonths,
     monthlyAverageFinished: finishedThisYear / elapsedMonths,
