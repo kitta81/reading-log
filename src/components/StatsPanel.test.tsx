@@ -19,6 +19,20 @@ const stats: BookStats = {
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
   authorCount: 6,
+  monthlyAverageRatings: [
+    { average: 4.5, count: 2 },
+    null,
+    null,
+    null,
+    { average: 3, count: 1 },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ],
   authorRanking: [
     { author: 'うえだ', count: 3 },
     { author: 'あおき', count: 2 },
@@ -79,6 +93,25 @@ describe('StatsPanel の読了本の平均評価', () => {
   });
 });
 
+describe('StatsPanel の読了月別の平均評価', () => {
+  it('対象のある月だけ平均評価と対象冊数を表示する', () => {
+    renderPanel();
+    expect(screen.getByText('2026年の読了月別の平均評価')).toBeVisible();
+    expect(screen.getByText('1月 ★4.5（2冊）')).toBeVisible();
+    expect(screen.getByText('5月 ★3.0（1冊）')).toBeVisible();
+    expect(screen.queryByText(/2月 ★/)).not.toBeInTheDocument();
+  });
+
+  it('対象がない場合はその旨を表示する', () => {
+    renderPanel({
+      ...stats,
+      monthlyAverageRatings: Array.from({ length: 12 }, () => null),
+    });
+    expect(screen.getByText('2026年の読了月別の平均評価')).toBeVisible();
+    expect(screen.getByText('評価済みの読了本がありません')).toBeVisible();
+  });
+});
+
 describe('StatsPanel の月別グラフ', () => {
   it('1月〜12月の棒グラフが表示される', () => {
     renderPanel();
@@ -111,6 +144,7 @@ describe('StatsPanel の月別グラフ', () => {
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,
+      monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -149,6 +183,7 @@ describe('StatsPanel の評価別分布', () => {
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,
+      monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
