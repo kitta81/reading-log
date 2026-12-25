@@ -173,8 +173,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
         monthlyFinished[month - 1] += 1;
         // 読了月別の平均評価も全体の平均評価と同じく★1〜5の整数だけを対象にする
         if (rating >= 1) {
-          monthlyRatingTotals[month - 1] = (monthlyRatingTotals[month - 1] ?? 0) + rating;
-          monthlyRatingCounts[month - 1] = (monthlyRatingCounts[month - 1] ?? 0) + 1;
+          monthlyRatingTotals[month - 1] += rating;
+          monthlyRatingCounts[month - 1] += 1;
         }
       }
     }
@@ -203,7 +203,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     finishedThisYear,
     monthlyFinished,
     monthlyAverageRatings: monthlyRatingCounts.map((count, i) =>
-      count === 0 ? null : { average: (monthlyRatingTotals[i] ?? 0) / count, count },
+      count === 0 ? null : { average: monthlyRatingTotals[i] / count, count },
     ),
     byRating,
     authorRanking,
