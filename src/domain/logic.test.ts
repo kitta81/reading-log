@@ -874,6 +874,7 @@ describe('computeBookStats', () => {
       byStatus: { want: 0, reading: 0, finished: 0 },
       finishedThisYear: 0,
       monthlyFinished: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
       authorCount: 0,
@@ -890,15 +891,15 @@ describe('computeBookStats', () => {
 
 describe('formatStatusSummary', () => {
   it('合計とステータス別の冊数を1行ずつ改行区切りで表す', () => {
-    expect(
-      formatStatusSummary({ total: 6, byStatus: { want: 1, reading: 2, finished: 3 } }),
-    ).toBe('合計 6 冊\n読みたい 1 冊\n読書中 2 冊\n読了 3 冊');
+    expect(formatStatusSummary({ total: 6, byStatus: { want: 1, reading: 2, finished: 3 } })).toBe(
+      '合計 6 冊\n読みたい 1 冊\n読書中 2 冊\n読了 3 冊',
+    );
   });
 
   it('本が0冊でも0冊として表す', () => {
-    expect(
-      formatStatusSummary({ total: 0, byStatus: { want: 0, reading: 0, finished: 0 } }),
-    ).toBe('合計 0 冊\n読みたい 0 冊\n読書中 0 冊\n読了 0 冊');
+    expect(formatStatusSummary({ total: 0, byStatus: { want: 0, reading: 0, finished: 0 } })).toBe(
+      '合計 0 冊\n読みたい 0 冊\n読書中 0 冊\n読了 0 冊',
+    );
   });
 });
 

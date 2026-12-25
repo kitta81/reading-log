@@ -122,6 +122,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const byStatus: Record<BookStatus, number> = { want: 0, reading: 0, finished: 0 };
   let finishedThisYear = 0;
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
+  const monthlyRatingTotals: number[] = Array.from({ length: 12 }, () => 0);
+  const monthlyRatingCounts: number[] = Array.from({ length: 12 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
   const finishedByAuthor = new Map<string, number>();
   const authors = new Set<string>();
@@ -169,6 +171,11 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       const month = Number(b.finishedDate.split('-')[1]);
       if (month >= 1 && month <= 12) {
         monthlyFinished[month - 1] += 1;
+        // 読了月別の平均評価も全体の平均評価と同じく★1〜5の整数だけを対象にする
+        if (rating >= 1) {
+          monthlyRatingTotals[month - 1] = (monthlyRatingTotals[month - 1] ?? 0) + rating;
+          monthlyRatingCounts[month - 1] = (monthlyRatingCounts[month - 1] ?? 0) + 1;
+        }
       }
     }
   }
@@ -195,6 +202,9 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     byStatus,
     finishedThisYear,
     monthlyFinished,
+    monthlyAverageRatings: monthlyRatingCounts.map((count, i) =>
+      count === 0 ? null : { average: (monthlyRatingTotals[i] ?? 0) / count, count },
+    ),
     byRating,
     authorRanking,
     authorCount: authors.size,
