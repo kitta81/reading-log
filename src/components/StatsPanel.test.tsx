@@ -115,8 +115,6 @@ describe('StatsPanel の読了月別の平均評価', () => {
     renderPanel({
       ...stats,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
-      finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
-      authorAverageRatings: [],
     });
     expect(screen.getByText('2026年の読了月別の平均評価')).toBeVisible();
     expect(screen.getByText('評価済みの読了本がありません')).toBeVisible();
