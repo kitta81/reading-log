@@ -124,6 +124,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const monthlyFinished: number[] = Array.from({ length: 12 }, () => 0);
   const monthlyRatingTotals: number[] = Array.from({ length: 12 }, () => 0);
   const monthlyRatingCounts: number[] = Array.from({ length: 12 }, () => 0);
+  const finishedByWeekday: number[] = Array.from({ length: 7 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
   const finishedByAuthor = new Map<string, number>();
   const authors = new Set<string>();
@@ -159,6 +160,22 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
         }
         if (latestFinishedDate === null || b.finishedDate > latestFinishedDate) {
           latestFinishedDate = b.finishedDate;
+        }
+      }
+      // 曜日別冊数。実在する日付のときだけ数える（2026-02-30 のような繰り上がりは対象外）
+      if (b.finishedDate !== undefined) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.finishedDate);
+        if (match !== null) {
+          const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+          const date = new Date(Date.UTC(y, m - 1, d));
+          if (
+            date.getUTCFullYear() === y &&
+            date.getUTCMonth() === m - 1 &&
+            date.getUTCDate() === d
+          ) {
+            // getUTCDay は 0 が日曜。月曜始まりの index に直す
+            finishedByWeekday[(date.getUTCDay() + 6) % 7] += 1;
+          }
         }
       }
       const author = b.author.trim();
@@ -202,6 +219,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     byStatus,
     finishedThisYear,
     monthlyFinished,
+    finishedByWeekday,
     monthlyAverageRatings: monthlyRatingCounts.map((count, i) =>
       count === 0 ? null : { average: monthlyRatingTotals[i] / count, count },
     ),
