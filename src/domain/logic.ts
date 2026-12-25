@@ -167,7 +167,9 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.finishedDate);
         if (match !== null) {
           const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-          const date = new Date(Date.UTC(y, m - 1, d));
+          // Date.UTC は年0〜99を1900年代に寄せるため、うるう年の2000年で作ってから年を設定する
+          const date = new Date(Date.UTC(2000, m - 1, d));
+          date.setUTCFullYear(y);
           if (
             date.getUTCFullYear() === y &&
             date.getUTCMonth() === m - 1 &&

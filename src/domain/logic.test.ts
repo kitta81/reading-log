@@ -875,6 +875,8 @@ describe('computeBookStats', () => {
         book({ status: 'finished', finishedDate: '2026-12-21' }),
         book({ status: 'finished', finishedDate: '2026-12-26' }),
         book({ status: 'finished', finishedDate: '2026-12-27' }),
+        // 年が100未満でも2桁年として1900年代に寄せず、その年の月曜として数える
+        book({ status: 'finished', finishedDate: '0026-12-21' }),
         // 読了日未設定・形式不正・実在しない日付・読了以外は数えない
         book({ status: 'finished', finishedDate: undefined }),
         book({ status: 'finished', finishedDate: '2026-2-3' }),
@@ -884,7 +886,7 @@ describe('computeBookStats', () => {
       2026,
     );
     // index 0 が月曜、6 が日曜
-    expect(stats.finishedByWeekday).toEqual([2, 0, 0, 0, 0, 1, 1]);
+    expect(stats.finishedByWeekday).toEqual([3, 0, 0, 0, 0, 1, 1]);
   });
 
   it('本が0冊のときはすべて0', () => {
