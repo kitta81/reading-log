@@ -227,7 +227,8 @@ describe('StatsPanel の著者別読了ランキング', () => {
   it('上位5著者が順位・著者名・冊数付きで順番どおりに表示される', () => {
     renderPanel();
     expect(screen.getByText('著者別読了ランキング')).toBeVisible();
-    const items = screen.getAllByRole('listitem');
+    // 著者別の平均評価もリストのため、先頭5件（読了ランキング分）だけを見る
+    const items = screen.getAllByRole('listitem').slice(0, 5);
     expect(items.map((item) => item.textContent)).toEqual([
       '1位 うえだ 3 冊',
       '2位 あおき 2 冊',
@@ -242,7 +243,7 @@ describe('StatsPanel の著者別読了ランキング', () => {
     renderPanel({ ...stats, authorRanking: [] });
     expect(screen.getByText('著者別読了ランキング')).toBeVisible();
     expect(screen.getByText('読了した本がまだありません')).toBeVisible();
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(screen.queryByText(/位 .* 冊$/)).not.toBeInTheDocument();
   });
 });
 

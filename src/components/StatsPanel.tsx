@@ -258,13 +258,15 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
               評価済みの読了本がありません
             </Text>
           ) : (
-            <Stack gap={2}>
+            <ol role="list" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
               {stats.authorAverageRatings.slice(0, 5).map((entry, i) => (
-                <Text key={entry.author} size="sm">
-                  {i + 1}位 {entry.author} ★{entry.average.toFixed(1)}（{entry.count}冊）
-                </Text>
+                <li key={entry.author} role="listitem">
+                  <Text size="sm">
+                    {i + 1}位 {entry.author} ★{entry.average.toFixed(1)}（{entry.count}冊）
+                  </Text>
+                </li>
               ))}
-            </Stack>
+            </ol>
           )}
         </Box>
       </Stack>
