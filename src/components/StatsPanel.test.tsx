@@ -34,6 +34,14 @@ const stats: BookStats = {
     null,
     null,
   ],
+  authorAverageRatings: [
+    { author: 'あおき', average: 5, count: 1 },
+    { author: 'いとう', average: 4.5, count: 2 },
+    { author: 'うえだ', average: 4.5, count: 2 },
+    { author: 'えんどう', average: 3, count: 1 },
+    { author: 'おおた', average: 2.5, count: 2 },
+    { author: 'かとう', average: 1, count: 1 },
+  ],
   authorRanking: [
     { author: 'うえだ', count: 3 },
     { author: 'あおき', count: 2 },
@@ -108,6 +116,7 @@ describe('StatsPanel の読了月別の平均評価', () => {
       ...stats,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
+      authorAverageRatings: [],
     });
     expect(screen.getByText('2026年の読了月別の平均評価')).toBeVisible();
     expect(screen.getByText('評価済みの読了本がありません')).toBeVisible();
@@ -167,6 +176,7 @@ describe('StatsPanel の月別グラフ', () => {
       authorCount: 0,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
+      authorAverageRatings: [],
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
@@ -207,6 +217,7 @@ describe('StatsPanel の評価別分布', () => {
       authorCount: 0,
       monthlyAverageRatings: Array.from({ length: 12 }, () => null),
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
+      authorAverageRatings: [],
       authorRanking: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
@@ -234,6 +245,23 @@ describe('StatsPanel の著者別読了ランキング', () => {
     expect(screen.getByText('著者別読了ランキング')).toBeVisible();
     expect(screen.getByText('読了した本がまだありません')).toBeVisible();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+});
+
+describe('StatsPanel の著者別の平均評価', () => {
+  it('上位5著者が順位・著者名・平均評価・冊数付きで表示される', () => {
+    renderPanel();
+    expect(screen.getByText('著者別の平均評価')).toBeVisible();
+    expect(screen.getByText('1位 あおき ★5.0（1冊）')).toBeVisible();
+    expect(screen.getByText('2位 いとう ★4.5（2冊）')).toBeVisible();
+    expect(screen.getByText('5位 おおた ★2.5（2冊）')).toBeVisible();
+    expect(screen.queryByText(/かとう ★/)).not.toBeInTheDocument();
+  });
+
+  it('対象がない場合は空状態を表示する', () => {
+    renderPanel({ ...stats, authorAverageRatings: [] });
+    expect(screen.getByText('著者別の平均評価')).toBeVisible();
+    expect(screen.getByText('評価済みの読了本がありません')).toBeVisible();
   });
 });
 
