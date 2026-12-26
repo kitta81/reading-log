@@ -251,6 +251,9 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       ratedFinishedCount === 0 ? null : ratedFinishedTotal / ratedFinishedCount,
     medianFinishedRating,
     ratedFinishedCount,
+    // 読了本に評価が付いた割合。分母は読了本の冊数で、0冊のときは割合を出さない
+    ratedFinishedRate:
+      byStatus.finished === 0 ? null : Math.round((ratedFinishedCount / byStatus.finished) * 100),
     oldestFinishedDate,
     latestFinishedDate,
   };

@@ -16,6 +16,7 @@ const stats: BookStats = {
   averageFinishedRating: 4,
   medianFinishedRating: 4,
   ratedFinishedCount: 3,
+  ratedFinishedRate: 100,
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
   authorCount: 6,
@@ -102,6 +103,30 @@ describe('StatsPanel の読了本の平均評価', () => {
   });
 });
 
+describe('StatsPanel の読了本に評価が付いた割合', () => {
+  it('割合と評価済み・読了の冊数を表示する', () => {
+    renderPanel({
+      ...stats,
+      byStatus: { want: 0, reading: 0, finished: 3 },
+      ratedFinishedCount: 2,
+      ratedFinishedRate: 67,
+    });
+    expect(
+      screen.getByText('読了本に評価が付いた割合: 67%（評価済み 2 / 読了 3 冊）'),
+    ).toBeVisible();
+  });
+
+  it('読了本が0冊の場合は割合ではなく対象がない旨を表示する', () => {
+    renderPanel({
+      ...stats,
+      byStatus: { want: 1, reading: 0, finished: 0 },
+      ratedFinishedCount: 0,
+      ratedFinishedRate: null,
+    });
+    expect(screen.getByText('読了本に評価が付いた割合: 読了本がありません')).toBeVisible();
+  });
+});
+
 describe('StatsPanel の読了月別の平均評価', () => {
   it('対象のある月だけ平均評価と対象冊数を表示する', () => {
     renderPanel();
@@ -169,6 +194,7 @@ describe('StatsPanel の月別グラフ', () => {
       averageFinishedRating: null,
       medianFinishedRating: null,
       ratedFinishedCount: 0,
+      ratedFinishedRate: null,
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,
@@ -210,6 +236,7 @@ describe('StatsPanel の評価別分布', () => {
       averageFinishedRating: null,
       medianFinishedRating: null,
       ratedFinishedCount: 0,
+      ratedFinishedRate: null,
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,

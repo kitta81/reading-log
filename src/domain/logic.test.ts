@@ -806,6 +806,28 @@ describe('computeBookStats', () => {
     expect(stats.medianFinishedRating).toBeNull();
   });
 
+  it('読了本に評価が付いた割合は、評価済み読了本を読了本で割って四捨五入した整数%を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 3 }),
+        book({ status: 'finished', rating: undefined }),
+        // 範囲外・非整数の評価と読了以外の本は評価済みに数えない
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 2.5 }),
+        book({ status: 'reading', rating: 5 }),
+      ],
+      2026,
+    );
+    // 読了5冊中2冊が評価済み
+    expect(stats.ratedFinishedRate).toBe(40);
+  });
+
+  it('読了本が0冊のときは評価が付いた割合を返さない', () => {
+    const stats = computeBookStats([book({ status: 'reading', rating: 5 })], 2026);
+    expect(stats.ratedFinishedRate).toBeNull();
+  });
+
   it('読了月別の平均評価は今年の月ごとに評価済み読了本だけを対象に計算する', () => {
     const stats = computeBookStats(
       [
@@ -933,6 +955,7 @@ describe('computeBookStats', () => {
       averageFinishedRating: null,
       medianFinishedRating: null,
       ratedFinishedCount: 0,
+      ratedFinishedRate: null,
       oldestFinishedDate: null,
       latestFinishedDate: null,
     });
