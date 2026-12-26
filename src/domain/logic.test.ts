@@ -828,6 +828,58 @@ describe('computeBookStats', () => {
     expect(stats.ratedFinishedRate).toBeNull();
   });
 
+  it('読了間隔の平均日数は、読了日順に並べた隣り合う読了日の差の平均を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-01-31' }),
+        book({ status: 'finished', finishedDate: '2026-01-01' }),
+        book({ status: 'finished', finishedDate: '2026-01-11' }),
+      ],
+      2026,
+    );
+    // 間隔は10日と20日で平均15日
+    expect(stats.averageFinishedIntervalDays).toBe(15);
+    expect(stats.finishedDateCount).toBe(3);
+  });
+
+  it('同じ日に複数冊読了した場合は読了間隔0日として数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-01-01' }),
+        book({ status: 'finished', finishedDate: '2026-01-01' }),
+        book({ status: 'finished', finishedDate: '2026-01-11' }),
+      ],
+      2026,
+    );
+    // 間隔は0日と10日で平均5日
+    expect(stats.averageFinishedIntervalDays).toBe(5);
+  });
+
+  it('読了日未設定・形式不正・実在しない日付と読了以外の本は読了間隔の対象に含めない', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', finishedDate: '2026-01-01' }),
+        book({ status: 'finished', finishedDate: '2026-01-21' }),
+        book({ status: 'finished', finishedDate: undefined }),
+        book({ status: 'finished', finishedDate: '2026/01/11' }),
+        book({ status: 'finished', finishedDate: '2026-02-30' }),
+        book({ status: 'reading', finishedDate: '2026-01-11' }),
+      ],
+      2026,
+    );
+    expect(stats.averageFinishedIntervalDays).toBe(20);
+    expect(stats.finishedDateCount).toBe(2);
+  });
+
+  it('読了間隔の対象が2冊未満のときは平均を返さない', () => {
+    const stats = computeBookStats(
+      [book({ status: 'finished', finishedDate: '2026-01-01' })],
+      2026,
+    );
+    expect(stats.averageFinishedIntervalDays).toBeNull();
+    expect(stats.finishedDateCount).toBe(1);
+  });
+
   it('読了月別の平均評価は今年の月ごとに評価済み読了本だけを対象に計算する', () => {
     const stats = computeBookStats(
       [
@@ -956,6 +1008,8 @@ describe('computeBookStats', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      averageFinishedIntervalDays: null,
+      finishedDateCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
     });
