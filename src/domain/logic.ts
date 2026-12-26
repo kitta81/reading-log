@@ -239,8 +239,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const averageFinishedIntervalDays =
     sortedFinishedDays.length < 2
       ? null
-      : ((sortedFinishedDays[sortedFinishedDays.length - 1] ?? 0) -
-          (sortedFinishedDays[0] ?? 0)) /
+      : ((sortedFinishedDays[sortedFinishedDays.length - 1] ?? 0) - (sortedFinishedDays[0] ?? 0)) /
         (sortedFinishedDays.length - 1);
   // 読了ペースは1月から現在の月までの月平均。月が範囲外でも1〜12月に収める
   const elapsedMonths = Math.min(12, Math.max(1, Math.trunc(currentMonth) || 1));
