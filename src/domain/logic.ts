@@ -233,14 +233,14 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       : sortedRatings.length % 2 === 1
         ? (sortedRatings[mid] ?? null)
         : ((sortedRatings[mid - 1] ?? 0) + (sortedRatings[mid] ?? 0)) / 2;
-  // 読了間隔の平均は、読了日順に並べた隣り合う読了日の差の平均（同日は0日）
+  // 読了間隔の平均は、読了日順に並べた隣り合う読了日の差の平均（同日は0日）。
+  // 差の合計は最新と最古の差に等しいため、その差を間隔の数で割る
   const sortedFinishedDays = finishedDateDays.sort((a, b) => a - b);
   const averageFinishedIntervalDays =
     sortedFinishedDays.length < 2
       ? null
-      : sortedFinishedDays
-          .slice(1)
-          .reduce((sum, day, i) => sum + (day - (sortedFinishedDays[i] ?? day)), 0) /
+      : ((sortedFinishedDays[sortedFinishedDays.length - 1] ?? 0) -
+          (sortedFinishedDays[0] ?? 0)) /
         (sortedFinishedDays.length - 1);
   // 読了ペースは1月から現在の月までの月平均。月が範囲外でも1〜12月に収める
   const elapsedMonths = Math.min(12, Math.max(1, Math.trunc(currentMonth) || 1));
