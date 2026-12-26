@@ -17,6 +17,8 @@ const stats: BookStats = {
   medianFinishedRating: 4,
   ratedFinishedCount: 3,
   ratedFinishedRate: 100,
+  averageFinishedIntervalDays: 15,
+  finishedDateCount: 3,
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
   authorCount: 6,
@@ -122,8 +124,24 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       byStatus: { want: 1, reading: 0, finished: 0 },
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      averageFinishedIntervalDays: null,
+      finishedDateCount: 0,
     });
     expect(screen.getByText('読了本に評価が付いた割合: 読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了間隔の平均日数', () => {
+  it('平均日数を小数第1位まで対象冊数とともに表示する', () => {
+    renderPanel({ ...stats, averageFinishedIntervalDays: 15, finishedDateCount: 3 });
+    expect(screen.getByText('読了間隔の平均: 15.0 日（読了日が記録された 3 冊）')).toBeVisible();
+  });
+
+  it('対象が2冊未満の場合は平均ではなく対象が不足している旨を表示する', () => {
+    renderPanel({ ...stats, averageFinishedIntervalDays: null, finishedDateCount: 1 });
+    expect(
+      screen.getByText('読了間隔の平均: 読了日が記録された読了本が2冊未満です'),
+    ).toBeVisible();
   });
 });
 
@@ -195,6 +213,8 @@ describe('StatsPanel の月別グラフ', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      averageFinishedIntervalDays: null,
+      finishedDateCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,
@@ -237,6 +257,8 @@ describe('StatsPanel の評価別分布', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      averageFinishedIntervalDays: null,
+      finishedDateCount: 0,
       oldestFinishedDate: null,
       latestFinishedDate: null,
       authorCount: 0,
