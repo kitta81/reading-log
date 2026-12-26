@@ -134,6 +134,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const ratedFinishedRatings: number[] = [];
   let oldestFinishedDate: string | null = null;
   let latestFinishedDate: string | null = null;
+  // 読了間隔の計算用。実在する読了日をエポックからの日数で集める
+  const finishedDateDays: number[] = [];
   for (const b of books) {
     byStatus[b.status] += 1;
     // 登録著者数は全ステータス対象。空白を取り除き、著者未入力は数えない
@@ -178,6 +180,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
           ) {
             // getUTCDay は 0 が日曜。月曜始まりの index に直す
             finishedByWeekday[(date.getUTCDay() + 6) % 7] += 1;
+            finishedDateDays.push(Math.round(date.getTime() / 86_400_000));
           }
         }
       }
@@ -230,6 +233,15 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       : sortedRatings.length % 2 === 1
         ? (sortedRatings[mid] ?? null)
         : ((sortedRatings[mid - 1] ?? 0) + (sortedRatings[mid] ?? 0)) / 2;
+  // 読了間隔の平均は、読了日順に並べた隣り合う読了日の差の平均（同日は0日）
+  const sortedFinishedDays = finishedDateDays.sort((a, b) => a - b);
+  const averageFinishedIntervalDays =
+    sortedFinishedDays.length < 2
+      ? null
+      : sortedFinishedDays
+          .slice(1)
+          .reduce((sum, day, i) => sum + (day - (sortedFinishedDays[i] ?? day)), 0) /
+        (sortedFinishedDays.length - 1);
   // 読了ペースは1月から現在の月までの月平均。月が範囲外でも1〜12月に収める
   const elapsedMonths = Math.min(12, Math.max(1, Math.trunc(currentMonth) || 1));
   return {
@@ -254,6 +266,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     // 読了本に評価が付いた割合。分母は読了本の冊数で、0冊のときは割合を出さない
     ratedFinishedRate:
       byStatus.finished === 0 ? null : Math.round((ratedFinishedCount / byStatus.finished) * 100),
+    averageFinishedIntervalDays,
+    finishedDateCount: sortedFinishedDays.length,
     oldestFinishedDate,
     latestFinishedDate,
   };

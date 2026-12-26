@@ -139,9 +139,7 @@ describe('StatsPanel の読了間隔の平均日数', () => {
 
   it('対象が2冊未満の場合は平均ではなく対象が不足している旨を表示する', () => {
     renderPanel({ ...stats, averageFinishedIntervalDays: null, finishedDateCount: 1 });
-    expect(
-      screen.getByText('読了間隔の平均: 読了日が記録された読了本が2冊未満です'),
-    ).toBeVisible();
+    expect(screen.getByText('読了間隔の平均: 読了日が記録された読了本が2冊未満です')).toBeVisible();
   });
 });
 

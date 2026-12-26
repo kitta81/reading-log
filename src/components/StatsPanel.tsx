@@ -24,7 +24,7 @@ interface StatsPanelProps {
 const CHART_MAX_HEIGHT = 64;
 
 // 統計パネル。状態別の冊数と登録著者数、今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
-// 読了ペース（月平均冊数）、読了本の平均評価と評価の中央値、読了本に評価が付いた割合、読了月別の平均評価、読了日の曜日別冊数、読了日の範囲（最古・最新）、評価別の冊数分布、著者別読了ランキング（上位5著者）、著者別の平均評価（上位5著者）を表示する
+// 読了ペース（月平均冊数）、読了本の平均評価と評価の中央値、読了本に評価が付いた割合、読了月別の平均評価、読了日の曜日別冊数、読了日の範囲（最古・最新）と読了間隔の平均日数、評価別の冊数分布、著者別読了ランキング（上位5著者）、著者別の平均評価（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す。
   // 同じ文言の連続クリックでもタイマーを張り直せるよう、表示のたびに新しいオブジェクトにする
@@ -131,6 +131,11 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
           {stats.oldestFinishedDate === null || stats.latestFinishedDate === null
             ? '読了日の範囲: 読了日が記録された読了本がありません'
             : `読了日の範囲: ${stats.oldestFinishedDate} 〜 ${stats.latestFinishedDate}`}
+        </Text>
+        <Text size="sm">
+          {stats.averageFinishedIntervalDays === null
+            ? '読了間隔の平均: 読了日が記録された読了本が2冊未満です'
+            : `読了間隔の平均: ${stats.averageFinishedIntervalDays.toFixed(1)} 日（読了日が記録された ${stats.finishedDateCount} 冊）`}
         </Text>
         <Group align="flex-end" gap="sm" mt="xs">
           <NumberInput
