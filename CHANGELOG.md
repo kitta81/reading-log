@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.15.0...reading-log-v0.16.0) (2026-12-26)
+
+
+### 新機能
+
+* 読了本に評価が付いた割合を統計パネルに表示する ([#108](https://github.com/kitta81/reading-log/issues/108)) ([2425884](https://github.com/kitta81/reading-log/commit/242588457fe3a532da861734ef41b6a3e5c70099))
+* 読了間隔の平均日数を統計パネルに表示する ([#111](https://github.com/kitta81/reading-log/issues/111)) ([e32db78](https://github.com/kitta81/reading-log/commit/e32db78bfe0826d6b06be627de04b72ca3b83063))
+
 ## [0.15.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.14.0...reading-log-v0.15.0) (2026-12-25)
 
 
