@@ -113,6 +113,8 @@ export interface BookStats {
   medianFinishedRating: number | null;
   // 平均評価・中央値の対象冊数（評価済みの読了本）
   ratedFinishedCount: number;
+  // 読了本に評価が付いた割合（%）。評価済み読了本 ÷ 読了本を四捨五入した整数。読了本が0冊なら null
+  ratedFinishedRate: number | null;
   // 最古の読了日。対象は「読了」で読了日が YYYY-MM-DD 形式の本のみ。対象がなければ null
   oldestFinishedDate: string | null;
   // 最新の読了日。対象は最古と同じ。対象がなければ null
