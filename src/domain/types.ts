@@ -117,6 +117,9 @@ export interface BookStats {
   ratedFinishedRate: number | null;
   // 評価なしの読了本の冊数。対象は「読了」で評価が未設定・範囲外・非整数の本
   unratedFinishedCount: number;
+  // 最も長いタイトルの本。全ステータス対象で、文字数はコードポイント数。
+  // 同じ長さでは登録（createdAt）が古い本を優先する。本が0冊なら null
+  longestTitleBook: { title: string; length: number } | null;
   // 読了間隔の平均日数。対象は実在する読了日の読了本を日付順に並べた隣り合う差の平均。対象が2冊未満なら null
   averageFinishedIntervalDays: number | null;
   // 読了間隔の対象冊数（実在する読了日が記録された読了本）
