@@ -18,6 +18,7 @@ const stats: BookStats = {
   ratedFinishedCount: 3,
   ratedFinishedRate: 100,
   unratedFinishedCount: 0,
+  longestTitleBook: { title: '長いタイトルの本', length: 8 },
   averageFinishedIntervalDays: 15,
   finishedDateCount: 3,
   oldestFinishedDate: '2024-01-02',
@@ -126,6 +127,7 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
     });
@@ -214,6 +216,7 @@ describe('StatsPanel の月別グラフ', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -259,6 +262,7 @@ describe('StatsPanel の評価別分布', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -424,5 +428,16 @@ describe('StatsPanel の評価なし読了本の冊数', () => {
   it('0冊でも表示する', () => {
     renderPanel({ ...stats, unratedFinishedCount: 0 });
     expect(screen.getByText('評価なしの読了本: 0冊')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の最も長いタイトルの本', () => {
+  it('タイトルと文字数を表示する', () => {
+    renderPanel({ ...stats, longestTitleBook: { title: 'とても長いタイトル', length: 9 } });
+    expect(screen.getByText('最も長いタイトルの本: とても長いタイトル（9文字）')).toBeVisible();
+  });
+  it('本が0冊の場合は対象がない旨を表示する', () => {
+    renderPanel({ ...stats, longestTitleBook: null });
+    expect(screen.getByText('最も長いタイトルの本: 本がありません')).toBeVisible();
   });
 });

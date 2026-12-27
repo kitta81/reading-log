@@ -1025,6 +1025,7 @@ describe('computeBookStats', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -1163,5 +1164,30 @@ describe('readingElapsedDays', () => {
   it('登録日時が不正な本は null を返す', () => {
     const b = book({ status: 'reading', createdAt: 'invalid' });
     expect(readingElapsedDays(b, today)).toBeNull();
+  });
+});
+
+describe('computeBookStats の最も長いタイトルの本', () => {
+  it('全ステータスを対象に、最も長いタイトルと文字数を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ title: '短い', status: 'finished' }),
+        book({ title: 'いちばん長いタイトル', status: 'want' }),
+        book({ title: '中くらいです', status: 'reading' }),
+      ],
+      2026,
+    );
+    expect(stats.longestTitleBook).toEqual({ title: 'いちばん長いタイトル', length: 10 });
+  });
+  it('同じ長さでは先に登録された本を優先し、絵文字は1文字として数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ title: 'かきくけ', createdAt: '2026-02-01T00:00:00.000Z' }),
+        book({ title: 'あいう📚', createdAt: '2026-01-01T00:00:00.000Z' }),
+      ],
+      2026,
+    );
+    expect(stats.longestTitleBook).toEqual({ title: 'あいう📚', length: 4 });
+    expect(computeBookStats([], 2026).longestTitleBook).toBeNull();
   });
 });
