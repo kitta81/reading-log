@@ -1024,6 +1024,7 @@ describe('computeBookStats', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      unratedFinishedCount: 0,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
