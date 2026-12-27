@@ -17,6 +17,7 @@ const stats: BookStats = {
   medianFinishedRating: 4,
   ratedFinishedCount: 3,
   ratedFinishedRate: 100,
+  unratedFinishedCount: 0,
   averageFinishedIntervalDays: 15,
   finishedDateCount: 3,
   oldestFinishedDate: '2024-01-02',
@@ -124,6 +125,7 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       byStatus: { want: 1, reading: 0, finished: 0 },
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      unratedFinishedCount: 0,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
     });
@@ -211,6 +213,7 @@ describe('StatsPanel の月別グラフ', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      unratedFinishedCount: 0,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -255,6 +258,7 @@ describe('StatsPanel の評価別分布', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      unratedFinishedCount: 0,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -409,5 +413,16 @@ describe('StatsPanel の登録著者数', () => {
   it('著者がいなければ0人と表示する', () => {
     renderPanel({ ...stats, authorCount: 0 });
     expect(screen.getByText('登録著者数: 0 人')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の評価なし読了本の冊数', () => {
+  it('評価なしの読了本の冊数を表示する', () => {
+    renderPanel({ ...stats, unratedFinishedCount: 2 });
+    expect(screen.getByText('評価なしの読了本: 2冊')).toBeVisible();
+  });
+  it('0冊でも表示する', () => {
+    renderPanel({ ...stats, unratedFinishedCount: 0 });
+    expect(screen.getByText('評価なしの読了本: 0冊')).toBeVisible();
   });
 });
