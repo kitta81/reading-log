@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.16.0...reading-log-v0.17.0) (2026-12-27)
+
+
+### 新機能
+
+* 最も長いタイトルの本を統計に表示する ([#116](https://github.com/kitta81/reading-log/issues/116)) ([8cf3518](https://github.com/kitta81/reading-log/commit/8cf35186f5edf9c7d3b40188c59ddcf3e1c0f6b7))
+* 評価なし読了本の冊数を統計に表示する ([#114](https://github.com/kitta81/reading-log/issues/114)) ([01652f8](https://github.com/kitta81/reading-log/commit/01652f85d53eb48c57b03f654eb570f632a6abe1))
+
 ## [0.16.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.15.0...reading-log-v0.16.0) (2026-12-26)
 
 
