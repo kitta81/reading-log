@@ -823,6 +823,22 @@ describe('computeBookStats', () => {
     expect(stats.ratedFinishedRate).toBe(40);
   });
 
+  it('評価なし読了本の冊数は、未評価・範囲外・非整数の読了本だけを数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 2.5 }),
+        book({ status: 'reading', rating: undefined }),
+        book({ status: 'want', rating: undefined }),
+      ],
+      2026,
+    );
+    expect(stats.unratedFinishedCount).toBe(3);
+    expect(computeBookStats([], 2026).unratedFinishedCount).toBe(0);
+  });
+
   it('読了本が0冊のときは評価が付いた割合を返さない', () => {
     const stats = computeBookStats([book({ status: 'reading', rating: 5 })], 2026);
     expect(stats.ratedFinishedRate).toBeNull();
@@ -1008,6 +1024,7 @@ describe('computeBookStats', () => {
       medianFinishedRating: null,
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
+      unratedFinishedCount: 0,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
