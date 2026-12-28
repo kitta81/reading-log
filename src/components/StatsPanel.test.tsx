@@ -265,6 +265,7 @@ describe('StatsPanel の月別グラフ', () => {
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorAverageRatings: [],
       authorRanking: [],
+      authorFinishedRates: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
     expect(chart.getAllByText('0')).toHaveLength(12);
@@ -314,6 +315,7 @@ describe('StatsPanel の評価別分布', () => {
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorAverageRatings: [],
       authorRanking: [],
+      authorFinishedRates: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
     expect(chart.getAllByText('0 冊')).toHaveLength(6);
