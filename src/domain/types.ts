@@ -114,6 +114,9 @@ export interface BookStats {
   authorFinishedRates: AuthorFinishedRate[];
   // 登録著者数。全ての本を対象に、著者名の前後の空白を取り除いて重複を除いた人数。著者未入力は数えない
   authorCount: number;
+  // 著者名の平均文字数。対象は登録著者（重複除去後）で、文字数はコードポイント数。
+  // 登録著者が0人なら null
+  averageAuthorNameLength: number | null;
   // 読了ペースの対象月数。1月から現在の月までの月数（1〜12）
   elapsedMonths: number;
   // 読了ペース。今年の読了数を elapsedMonths で割った月平均冊数

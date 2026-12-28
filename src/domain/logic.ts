@@ -293,6 +293,10 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     authorFinishedRates,
     authorAverageRatings,
     authorCount: authors.size,
+    averageAuthorNameLength:
+      authors.size === 0
+        ? null
+        : [...authors].reduce((sum, author) => sum + [...author].length, 0) / authors.size,
     elapsedMonths,
     monthlyAverageFinished: finishedThisYear / elapsedMonths,
     averageFinishedRating:

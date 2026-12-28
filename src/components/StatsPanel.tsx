@@ -24,7 +24,7 @@ interface StatsPanelProps {
 const CHART_MAX_HEIGHT = 64;
 
 // 統計パネル。状態別の冊数と登録著者数、今年の読了数、年間読了目標の進捗、月別読了数のグラフ、
-// 読了ペース（月平均冊数）、読了本の平均評価と評価の中央値、読了本に評価が付いた割合と評価なし読了本の冊数、読了本の評価5の割合、最も長いタイトルの本、読了本のタイトル平均文字数、読了月別の平均評価、読了日の曜日別冊数、読了日の範囲（最古・最新）と読了間隔の平均日数、評価別の冊数分布、著者別読了ランキング（上位5著者）、著者別の平均評価（上位5著者）、著者別の読了割合（上位5著者）を表示する
+// 読了ペース（月平均冊数）、読了本の平均評価と評価の中央値、読了本に評価が付いた割合と評価なし読了本の冊数、読了本の評価5の割合、最も長いタイトルの本、読了本のタイトル平均文字数、著者名の平均文字数、読了月別の平均評価、読了日の曜日別冊数、読了日の範囲（最古・最新）と読了間隔の平均日数、評価別の冊数分布、著者別読了ランキング（上位5著者）、著者別の平均評価（上位5著者）、著者別の読了割合（上位5著者）を表示する
 export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: StatsPanelProps) {
   // ステータス別冊数コピーの結果メッセージ。読了本タイトル一覧コピーと同じく3秒で消す。
   // 同じ文言の連続クリックでもタイマーを張り直せるよう、表示のたびに新しいオブジェクトにする
@@ -59,6 +59,11 @@ export function StatsPanel({ stats, year, annualGoal, onAnnualGoalChange }: Stat
       <Stack gap={4}>
         <Text size="sm">合計 {stats.total} 冊</Text>
         <Text size="sm">登録著者数: {stats.authorCount} 人</Text>
+        <Text size="sm">
+          {stats.averageAuthorNameLength === null
+            ? '著者名の平均文字数: 著者が入力された本がありません'
+            : `著者名の平均文字数: ${stats.averageAuthorNameLength.toFixed(1)}文字（登録著者 ${stats.authorCount} 人）`}
+        </Text>
         <Text size="sm">
           読みたい {stats.byStatus.want} 冊 ・ 読書中 {stats.byStatus.reading} 冊 ・ 読了{' '}
           {stats.byStatus.finished} 冊
