@@ -526,3 +526,28 @@ describe('StatsPanel の著者名の平均文字数', () => {
     expect(screen.getByText('著者名の平均文字数: 著者が入力された本がありません')).toBeVisible();
   });
 });
+
+describe('StatsPanel の評価分布のコピー', () => {
+  it('ボタンを押すと評価分布がコピーされ、成功メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(async () => undefined);
+    stubClipboard({ writeText });
+    renderPanel({ ...stats, byRating: [2, 1, 0, 3, 4, 5] });
+    await user.click(screen.getByRole('button', { name: '評価分布をコピー' }));
+    expect(writeText).toHaveBeenCalledWith(
+      '★5 5 冊\n★4 4 冊\n★3 3 冊\n★2 0 冊\n★1 1 冊\n未評価 2 冊',
+    );
+    expect(await screen.findByText('評価分布をコピーしました')).toBeVisible();
+  });
+  it('コピーに失敗した場合は失敗メッセージが表示される', async () => {
+    const user = userEvent.setup();
+    stubClipboard({
+      writeText: vi.fn(async () => {
+        throw new Error('denied');
+      }),
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: '評価分布をコピー' }));
+    expect(await screen.findByText('コピーに失敗しました')).toBeVisible();
+  });
+});
