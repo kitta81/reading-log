@@ -134,6 +134,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   let ratedFinishedTotal = 0;
   const ratedFinishedRatings: number[] = [];
   let longestTitleBook: { title: string; length: number; createdAt: string } | null = null;
+  let finishedTitleLengthTotal = 0;
   let oldestFinishedDate: string | null = null;
   let latestFinishedDate: string | null = null;
   // 読了間隔の計算用。実在する読了日をエポックからの日数で集める
@@ -161,6 +162,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
         : 0;
     byRating[rating] += 1;
     if (b.status === 'finished') {
+      // タイトル平均文字数の対象は読了本のみ（文字数はコードポイント数）
+      finishedTitleLengthTotal += titleLength;
       // 平均評価の対象は評価が★1〜5の整数の読了本のみ（rating は正規化済みで0が未評価・不正値）
       if (rating >= 1) {
         ratedFinishedCount += 1;
@@ -291,6 +294,8 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       longestTitleBook === null
         ? null
         : { title: longestTitleBook.title, length: longestTitleBook.length },
+    averageFinishedTitleLength:
+      byStatus.finished === 0 ? null : finishedTitleLengthTotal / byStatus.finished,
     averageFinishedIntervalDays,
     finishedDateCount: sortedFinishedDays.length,
     oldestFinishedDate,

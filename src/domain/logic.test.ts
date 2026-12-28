@@ -1056,6 +1056,7 @@ describe('computeBookStats', () => {
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
       longestTitleBook: null,
+      averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -1219,5 +1220,28 @@ describe('computeBookStats の最も長いタイトルの本', () => {
     );
     expect(stats.longestTitleBook).toEqual({ title: 'あいう📚', length: 4 });
     expect(computeBookStats([], 2026).longestTitleBook).toBeNull();
+  });
+});
+
+describe('computeBookStats の読了本のタイトル平均文字数', () => {
+  it('読了本だけを対象に平均し、絵文字は1文字として数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ title: 'あいうえ', status: 'finished' }),
+        book({ title: 'かき📚', status: 'finished' }),
+        book({ title: 'とても長いタイトルです', status: 'reading' }),
+        book({ title: '読みたい本の長いタイトル', status: 'want' }),
+      ],
+      2026,
+    );
+    // (4 + 3) / 2 = 3.5
+    expect(stats.averageFinishedTitleLength).toBe(3.5);
+  });
+  it('読了本が0冊なら null', () => {
+    expect(
+      computeBookStats([book({ title: 'あ', status: 'reading' })], 2026)
+        .averageFinishedTitleLength,
+    ).toBeNull();
+    expect(computeBookStats([], 2026).averageFinishedTitleLength).toBeNull();
   });
 });

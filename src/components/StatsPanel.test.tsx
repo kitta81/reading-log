@@ -21,6 +21,7 @@ const stats: BookStats = {
   fiveStarFinishedRate: 33,
   unratedFinishedCount: 0,
   longestTitleBook: { title: '長いタイトルの本', length: 8 },
+  averageFinishedTitleLength: 6.5,
   averageFinishedIntervalDays: 15,
   finishedDateCount: 3,
   oldestFinishedDate: '2024-01-02',
@@ -132,6 +133,7 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
       longestTitleBook: null,
+      averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
     });
@@ -245,6 +247,7 @@ describe('StatsPanel の月別グラフ', () => {
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
       longestTitleBook: null,
+      averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -293,6 +296,7 @@ describe('StatsPanel の評価別分布', () => {
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
       longestTitleBook: null,
+      averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
       oldestFinishedDate: null,
@@ -469,5 +473,16 @@ describe('StatsPanel の最も長いタイトルの本', () => {
   it('本が0冊の場合は対象がない旨を表示する', () => {
     renderPanel({ ...stats, longestTitleBook: null });
     expect(screen.getByText('最も長いタイトルの本: 本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了本のタイトル平均文字数', () => {
+  it('平均文字数と読了冊数を表示する', () => {
+    renderPanel({ ...stats, averageFinishedTitleLength: 6.5 });
+    expect(screen.getByText('読了本のタイトル平均文字数: 6.5文字（読了 3 冊）')).toBeVisible();
+  });
+  it('読了本がなければ対象がない旨を表示する', () => {
+    renderPanel({ ...stats, averageFinishedTitleLength: null });
+    expect(screen.getByText('読了本のタイトル平均文字数: 読了本がありません')).toBeVisible();
   });
 });
