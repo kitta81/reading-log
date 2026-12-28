@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.19.0...reading-log-v0.20.0) (2026-12-28)
+
+
+### 新機能
+
+* 著者別の読了割合を統計に表示する ([#126](https://github.com/kitta81/reading-log/issues/126)) ([0c3ed60](https://github.com/kitta81/reading-log/commit/0c3ed6064f3e4f51b2f5f10a3a674b84b3604399))
+* 著者名の平均文字数を統計に表示する ([#129](https://github.com/kitta81/reading-log/issues/129)) ([ab240a8](https://github.com/kitta81/reading-log/commit/ab240a8e8ef14f96459fe8e4d4ef53333fb52418))
+* 評価分布のコピーボタンを統計に追加する ([#131](https://github.com/kitta81/reading-log/issues/131)) ([b1f29b7](https://github.com/kitta81/reading-log/commit/b1f29b7a11b05bbaa063903c42a9dc7c4485b93f))
+
 ## [0.19.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.18.0...reading-log-v0.19.0) (2026-12-28)
 
 
