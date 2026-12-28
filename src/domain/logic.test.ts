@@ -1046,6 +1046,7 @@ describe('computeBookStats', () => {
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
       authorFinishedRates: [],
+      averageAuthorNameLength: null,
       authorCount: 0,
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
@@ -1289,5 +1290,32 @@ describe('computeBookStats の著者別の読了割合', () => {
     expect(
       computeBookStats([book({ author: '' }), book({ author: '  ' })], 2026).authorFinishedRates,
     ).toEqual([]);
+  });
+});
+
+describe('computeBookStats の著者名の平均文字数', () => {
+  it('登録著者を重複除去して平均し、絵文字は1文字として数える', () => {
+    const stats = computeBookStats(
+      [
+        book({ author: 'あおき', status: 'finished' }),
+        // 同じ著者の本が複数あっても1人として数える（空白除去後）
+        book({ author: ' あおき ', status: 'reading' }),
+        book({ author: 'いとう📚', status: 'want' }),
+        // 著者未入力（空白のみを含む）は含めない
+        book({ author: '', status: 'finished' }),
+        book({ author: '  ', status: 'want' }),
+      ],
+      2026,
+    );
+    // (3 + 4) / 2 = 3.5
+    expect(stats.averageAuthorNameLength).toBe(3.5);
+    expect(stats.authorCount).toBe(2);
+  });
+  it('著者が入力された本がなければ null', () => {
+    expect(computeBookStats([], 2026).averageAuthorNameLength).toBeNull();
+    expect(
+      computeBookStats([book({ author: '' }), book({ author: '  ' })], 2026)
+        .averageAuthorNameLength,
+    ).toBeNull();
   });
 });
