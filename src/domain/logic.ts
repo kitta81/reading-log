@@ -327,6 +327,17 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   };
 }
 
+// 評価分布をコピー用のテキストにする。★5〜★1と未評価の冊数を1行ずつ表す
+export function formatRatingDistribution(stats: Pick<BookStats, 'byRating'>): string {
+  return [5, 4, 3, 2, 1, 0]
+    .map((rating) =>
+      rating === 0
+        ? `未評価 ${stats.byRating[0] ?? 0} 冊`
+        : `★${rating} ${stats.byRating[rating] ?? 0} 冊`,
+    )
+    .join('\n');
+}
+
 // ステータス別冊数サマリーをコピー用のテキストにする。合計とステータス別の冊数を1行ずつ表す
 export function formatStatusSummary(stats: Pick<BookStats, 'total' | 'byStatus'>): string {
   return [
