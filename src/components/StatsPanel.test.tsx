@@ -58,6 +58,14 @@ const stats: BookStats = {
     { author: 'おおた', count: 1 },
     { author: 'かとう', count: 1 },
   ],
+  authorFinishedRates: [
+    { author: 'さとう', rate: 100, finishedCount: 2, totalCount: 2 },
+    { author: 'たなか', rate: 67, finishedCount: 2, totalCount: 3 },
+    { author: 'はやし', rate: 50, finishedCount: 2, totalCount: 4 },
+    { author: 'なかむら', rate: 50, finishedCount: 1, totalCount: 2 },
+    { author: 'ふじい', rate: 25, finishedCount: 1, totalCount: 4 },
+    { author: 'かとう', rate: 0, finishedCount: 0, totalCount: 1 },
+  ],
 };
 
 function stubClipboard(value: { writeText: (text: string) => Promise<void> } | undefined): void {
@@ -257,6 +265,7 @@ describe('StatsPanel の月別グラフ', () => {
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorAverageRatings: [],
       authorRanking: [],
+      authorFinishedRates: [],
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
     expect(chart.getAllByText('0')).toHaveLength(12);
@@ -306,6 +315,7 @@ describe('StatsPanel の評価別分布', () => {
       finishedByWeekday: [0, 0, 0, 0, 0, 0, 0],
       authorAverageRatings: [],
       authorRanking: [],
+      authorFinishedRates: [],
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
     expect(chart.getAllByText('0 冊')).toHaveLength(6);
@@ -484,5 +494,21 @@ describe('StatsPanel の読了本のタイトル平均文字数', () => {
   it('読了本がなければ対象がない旨を表示する', () => {
     renderPanel({ ...stats, averageFinishedTitleLength: null });
     expect(screen.getByText('読了本のタイトル平均文字数: 読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の著者別の読了割合', () => {
+  it('上位5著者が順位・著者名・割合・読了/全冊数付きで表示される', () => {
+    renderPanel();
+    expect(screen.getByText('著者別の読了割合')).toBeVisible();
+    expect(screen.getByText('1位 さとう 100%（読了 2 / 全 2 冊）')).toBeVisible();
+    expect(screen.getByText('2位 たなか 67%（読了 2 / 全 3 冊）')).toBeVisible();
+    expect(screen.getByText('5位 ふじい 25%（読了 1 / 全 4 冊）')).toBeVisible();
+    expect(screen.queryByText(/かとう 0%/)).not.toBeInTheDocument();
+  });
+  it('対象がない場合は空状態を表示する', () => {
+    renderPanel({ ...stats, authorFinishedRates: [] });
+    expect(screen.getByText('著者別の読了割合')).toBeVisible();
+    expect(screen.getByText('著者が入力された本がありません')).toBeVisible();
   });
 });
