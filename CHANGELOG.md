@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.18.0...reading-log-v0.19.0) (2026-12-28)
+
+
+### 新機能
+
+* 読了本のタイトル平均文字数を表示する ([#123](https://github.com/kitta81/reading-log/issues/123)) ([a8db655](https://github.com/kitta81/reading-log/commit/a8db655a4030d41515a49a684a444df286fb7b4d))
+
 ## [0.18.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.17.0...reading-log-v0.18.0) (2026-12-28)
 
 
