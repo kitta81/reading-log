@@ -125,6 +125,9 @@ export interface BookStats {
   // 最も長いタイトルの本。全ステータス対象で、文字数はコードポイント数。
   // 同じ長さでは登録（createdAt）が古い本を優先する。本が0冊なら null
   longestTitleBook: { title: string; length: number } | null;
+  // 読了本のタイトル平均文字数。対象は「読了」状態の本のみで、文字数はコードポイント数。
+  // 読了本が0冊なら null
+  averageFinishedTitleLength: number | null;
   // 読了間隔の平均日数。対象は実在する読了日の読了本を日付順に並べた隣り合う差の平均。対象が2冊未満なら null
   averageFinishedIntervalDays: number | null;
   // 読了間隔の対象冊数（実在する読了日が記録された読了本）
