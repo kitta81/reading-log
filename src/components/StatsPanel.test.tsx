@@ -129,6 +129,8 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      fiveStarFinishedCount: 0,
+      fiveStarFinishedRate: null,
       longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
@@ -139,12 +141,22 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
 
 describe('StatsPanel の読了本の評価5の割合', () => {
   it('割合と評価5・評価済みの冊数を表示する', () => {
-    renderPanel({ ...stats, ratedFinishedCount: 3, fiveStarFinishedCount: 1, fiveStarFinishedRate: 33 });
+    renderPanel({
+      ...stats,
+      ratedFinishedCount: 3,
+      fiveStarFinishedCount: 1,
+      fiveStarFinishedRate: 33,
+    });
     expect(screen.getByText('読了本の評価5の割合: 33%（評価5 1 / 評価済み 3 冊）')).toBeVisible();
   });
 
   it('評価済み読了本が0冊の場合は割合ではなく対象がない旨を表示する', () => {
-    renderPanel({ ...stats, ratedFinishedCount: 0, fiveStarFinishedCount: 0, fiveStarFinishedRate: null });
+    renderPanel({
+      ...stats,
+      ratedFinishedCount: 0,
+      fiveStarFinishedCount: 0,
+      fiveStarFinishedRate: null,
+    });
     expect(screen.getByText('読了本の評価5の割合: 評価済みの読了本がありません')).toBeVisible();
   });
 });
@@ -230,6 +242,8 @@ describe('StatsPanel の月別グラフ', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      fiveStarFinishedCount: 0,
+      fiveStarFinishedRate: null,
       longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
@@ -276,6 +290,8 @@ describe('StatsPanel の評価別分布', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      fiveStarFinishedCount: 0,
+      fiveStarFinishedRate: null,
       longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,

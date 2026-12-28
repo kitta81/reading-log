@@ -1053,6 +1053,8 @@ describe('computeBookStats', () => {
       ratedFinishedCount: 0,
       ratedFinishedRate: null,
       unratedFinishedCount: 0,
+      fiveStarFinishedCount: 0,
+      fiveStarFinishedRate: null,
       longestTitleBook: null,
       averageFinishedIntervalDays: null,
       finishedDateCount: 0,
