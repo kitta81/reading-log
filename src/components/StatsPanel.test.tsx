@@ -27,6 +27,7 @@ const stats: BookStats = {
   oldestFinishedDate: '2024-01-02',
   latestFinishedDate: '2026-12-24',
   authorCount: 6,
+  averageAuthorNameLength: 3.5,
   finishedByWeekday: [2, 0, 1, 0, 0, 3, 1],
   monthlyAverageRatings: [
     { average: 4.5, count: 2 },
@@ -266,6 +267,7 @@ describe('StatsPanel の月別グラフ', () => {
       authorAverageRatings: [],
       authorRanking: [],
       authorFinishedRates: [],
+      averageAuthorNameLength: null,
     });
     const chart = within(screen.getByRole('img', { name: /2026年の月別読了数/ }));
     expect(chart.getAllByText('0')).toHaveLength(12);
@@ -316,6 +318,7 @@ describe('StatsPanel の評価別分布', () => {
       authorAverageRatings: [],
       authorRanking: [],
       authorFinishedRates: [],
+      averageAuthorNameLength: null,
     });
     const chart = within(screen.getByRole('img', { name: /評価別の冊数/ }));
     expect(chart.getAllByText('0 冊')).toHaveLength(6);
@@ -510,5 +513,16 @@ describe('StatsPanel の著者別の読了割合', () => {
     renderPanel({ ...stats, authorFinishedRates: [] });
     expect(screen.getByText('著者別の読了割合')).toBeVisible();
     expect(screen.getByText('著者が入力された本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の著者名の平均文字数', () => {
+  it('平均文字数と登録著者数を表示する', () => {
+    renderPanel({ ...stats, averageAuthorNameLength: 3.5, authorCount: 6 });
+    expect(screen.getByText('著者名の平均文字数: 3.5文字（登録著者 6 人）')).toBeVisible();
+  });
+  it('対象がなければその旨を表示する', () => {
+    renderPanel({ ...stats, averageAuthorNameLength: null, authorCount: 0 });
+    expect(screen.getByText('著者名の平均文字数: 著者が入力された本がありません')).toBeVisible();
   });
 });
