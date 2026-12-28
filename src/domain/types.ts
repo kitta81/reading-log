@@ -117,6 +117,11 @@ export interface BookStats {
   ratedFinishedRate: number | null;
   // 評価なしの読了本の冊数。対象は「読了」で評価が未設定・範囲外・非整数の本
   unratedFinishedCount: number;
+  // 評価★5の読了本の冊数。対象は「読了」で評価が★5の本
+  fiveStarFinishedCount: number;
+  // 読了本の評価5の割合（%）。評価★5の読了本 ÷ 評価済み読了本を四捨五入した整数。
+  // 評価済み読了本が0冊なら null
+  fiveStarFinishedRate: number | null;
   // 最も長いタイトルの本。全ステータス対象で、文字数はコードポイント数。
   // 同じ長さでは登録（createdAt）が古い本を優先する。本が0冊なら null
   longestTitleBook: { title: string; length: number } | null;

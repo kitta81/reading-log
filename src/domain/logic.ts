@@ -130,6 +130,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const ratingByAuthor = new Map<string, { total: number; count: number }>();
   const authors = new Set<string>();
   let ratedFinishedCount = 0;
+  let fiveStarFinishedCount = 0;
   let ratedFinishedTotal = 0;
   const ratedFinishedRatings: number[] = [];
   let longestTitleBook: { title: string; length: number; createdAt: string } | null = null;
@@ -163,6 +164,9 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       // 平均評価の対象は評価が★1〜5の整数の読了本のみ（rating は正規化済みで0が未評価・不正値）
       if (rating >= 1) {
         ratedFinishedCount += 1;
+        if (rating === 5) {
+          fiveStarFinishedCount += 1;
+        }
         ratedFinishedTotal += rating;
         ratedFinishedRatings.push(rating);
       }
@@ -277,6 +281,12 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       byStatus.finished === 0 ? null : Math.round((ratedFinishedCount / byStatus.finished) * 100),
     // 評価なしの読了本。読了本から評価済み読了本を引いた冊数
     unratedFinishedCount: byStatus.finished - ratedFinishedCount,
+    fiveStarFinishedCount,
+    // 読了本の評価5の割合。分母は評価済み読了本の冊数で、0冊のときは割合を出さない
+    fiveStarFinishedRate:
+      ratedFinishedCount === 0
+        ? null
+        : Math.round((fiveStarFinishedCount / ratedFinishedCount) * 100),
     longestTitleBook:
       longestTitleBook === null
         ? null
