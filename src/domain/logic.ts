@@ -127,6 +127,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
   const finishedByWeekday: number[] = Array.from({ length: 7 }, () => 0);
   const byRating: number[] = Array.from({ length: 6 }, () => 0);
   const finishedByAuthor = new Map<string, number>();
+  const totalsByAuthor = new Map<string, { finished: number; total: number }>();
   const ratingByAuthor = new Map<string, { total: number; count: number }>();
   const authors = new Set<string>();
   let ratedFinishedCount = 0;
@@ -154,6 +155,11 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     const trimmedAuthor = b.author.trim();
     if (trimmedAuthor !== '') {
       authors.add(trimmedAuthor);
+      // 著者別の読了割合は全ステータスを分母にする
+      const entry = totalsByAuthor.get(trimmedAuthor) ?? { finished: 0, total: 0 };
+      entry.total += 1;
+      if (b.status === 'finished') entry.finished += 1;
+      totalsByAuthor.set(trimmedAuthor, entry);
     }
     // 範囲外・非整数の評価は未評価として数える（インポート経由の不正値対策）
     const rating =
@@ -233,6 +239,19 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
       if (b.count !== a.count) return b.count - a.count;
       return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
     });
+  // 割合降順、同率は全冊数降順、それも同数は著者名昇順で決定的に並べる
+  const authorFinishedRates = [...totalsByAuthor.entries()]
+    .map(([author, entry]) => ({
+      author,
+      rate: Math.round((entry.finished / entry.total) * 100),
+      finishedCount: entry.finished,
+      totalCount: entry.total,
+    }))
+    .sort((a, b) => {
+      if (b.rate !== a.rate) return b.rate - a.rate;
+      if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
+      return a.author < b.author ? -1 : a.author > b.author ? 1 : 0;
+    });
   // 平均降順、同点は冊数降順、それも同数は著者名昇順で決定的に並べる
   const authorAverageRatings = [...ratingByAuthor.entries()]
     .map(([author, entry]) => ({ author, average: entry.total / entry.count, count: entry.count }))
@@ -271,6 +290,7 @@ export function computeBookStats(books: Book[], year: number, currentMonth = 12)
     ),
     byRating,
     authorRanking,
+    authorFinishedRates,
     authorAverageRatings,
     authorCount: authors.size,
     elapsedMonths,
