@@ -5,6 +5,7 @@ import {
   computeBookStats,
   filterBooks,
   finishedYears,
+  formatRatingDistribution,
   formatStatusSummary,
   matchesQuery,
   normalizeAnnualGoal,
@@ -1317,5 +1318,18 @@ describe('computeBookStats の著者名の平均文字数', () => {
       computeBookStats([book({ author: '' }), book({ author: '  ' })], 2026)
         .averageAuthorNameLength,
     ).toBeNull();
+  });
+});
+
+describe('formatRatingDistribution', () => {
+  it('★5から未評価まで1行ずつ改行区切りで表す', () => {
+    expect(formatRatingDistribution({ byRating: [2, 1, 0, 3, 4, 5] })).toBe(
+      '★5 5 冊\n★4 4 冊\n★3 3 冊\n★2 0 冊\n★1 1 冊\n未評価 2 冊',
+    );
+  });
+  it('本が0冊でも0冊として表す', () => {
+    expect(formatRatingDistribution({ byRating: [0, 0, 0, 0, 0, 0] })).toBe(
+      '★5 0 冊\n★4 0 冊\n★3 0 冊\n★2 0 冊\n★1 0 冊\n未評価 0 冊',
+    );
   });
 });
