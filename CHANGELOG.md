@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.17.0...reading-log-v0.18.0) (2026-12-28)
+
+
+### 新機能
+
+* 読了本の評価5の割合を統計に表示する ([#118](https://github.com/kitta81/reading-log/issues/118)) ([6641841](https://github.com/kitta81/reading-log/commit/664184132e289bfd0aab20128105f050b4a591f9))
+
 ## [0.17.0](https://github.com/kitta81/reading-log/compare/reading-log-v0.16.0...reading-log-v0.17.0) (2026-12-27)
 
 
