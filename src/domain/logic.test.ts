@@ -844,6 +844,34 @@ describe('computeBookStats', () => {
     expect(stats.ratedFinishedRate).toBeNull();
   });
 
+  it('評価5の割合は、評価5の読了本を評価済み読了本で割って四捨五入した整数%を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 4 }),
+        book({ status: 'finished', rating: 3 }),
+        // 未評価・範囲外・非整数の評価と読了以外の本は分子・分母どちらにも数えない
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 2.5 }),
+        book({ status: 'reading', rating: 5 }),
+      ],
+      2026,
+    );
+    // 評価済み3冊中1冊が評価5
+    expect(stats.fiveStarFinishedCount).toBe(1);
+    expect(stats.fiveStarFinishedRate).toBe(33);
+  });
+
+  it('評価済み読了本が0冊のときは評価5の割合を返さない', () => {
+    const stats = computeBookStats(
+      [book({ status: 'finished', rating: undefined }), book({ status: 'reading', rating: 5 })],
+      2026,
+    );
+    expect(stats.fiveStarFinishedCount).toBe(0);
+    expect(stats.fiveStarFinishedRate).toBeNull();
+  });
+
   it('読了間隔の平均日数は、読了日順に並べた隣り合う読了日の差の平均を返す', () => {
     const stats = computeBookStats(
       [

@@ -17,6 +17,8 @@ const stats: BookStats = {
   medianFinishedRating: 4,
   ratedFinishedCount: 3,
   ratedFinishedRate: 100,
+  fiveStarFinishedCount: 1,
+  fiveStarFinishedRate: 33,
   unratedFinishedCount: 0,
   longestTitleBook: { title: '長いタイトルの本', length: 8 },
   averageFinishedIntervalDays: 15,
@@ -132,6 +134,18 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       finishedDateCount: 0,
     });
     expect(screen.getByText('読了本に評価が付いた割合: 読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了本の評価5の割合', () => {
+  it('割合と評価5・評価済みの冊数を表示する', () => {
+    renderPanel({ ...stats, ratedFinishedCount: 3, fiveStarFinishedCount: 1, fiveStarFinishedRate: 33 });
+    expect(screen.getByText('読了本の評価5の割合: 33%（評価5 1 / 評価済み 3 冊）')).toBeVisible();
+  });
+
+  it('評価済み読了本が0冊の場合は割合ではなく対象がない旨を表示する', () => {
+    renderPanel({ ...stats, ratedFinishedCount: 0, fiveStarFinishedCount: 0, fiveStarFinishedRate: null });
+    expect(screen.getByText('読了本の評価5の割合: 評価済みの読了本がありません')).toBeVisible();
   });
 });
 
