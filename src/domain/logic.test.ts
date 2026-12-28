@@ -1045,6 +1045,7 @@ describe('computeBookStats', () => {
       authorAverageRatings: [],
       byRating: [0, 0, 0, 0, 0, 0],
       authorRanking: [],
+      authorFinishedRates: [],
       authorCount: 0,
       elapsedMonths: 12,
       monthlyAverageFinished: 0,
@@ -1243,5 +1244,50 @@ describe('computeBookStats の読了本のタイトル平均文字数', () => {
         .averageFinishedTitleLength,
     ).toBeNull();
     expect(computeBookStats([], 2026).averageFinishedTitleLength).toBeNull();
+  });
+});
+
+describe('computeBookStats の著者別の読了割合', () => {
+  it('全ステータスを分母に割合降順・全冊数降順・著者名昇順に並ぶ', () => {
+    const stats = computeBookStats(
+      [
+        book({ author: 'いとう', status: 'finished' }),
+        book({ author: 'いとう', status: 'finished' }),
+        book({ author: ' あおき ', status: 'finished' }),
+        book({ author: 'あおき', status: 'finished' }),
+        book({ author: 'あおき', status: 'reading' }),
+        book({ author: 'おおた', status: 'finished' }),
+        book({ author: 'おおた', status: 'finished' }),
+        book({ author: 'おおた', status: 'want' }),
+        book({ author: 'おおた', status: 'want' }),
+        book({ author: 'えんどう', status: 'finished' }),
+        book({ author: 'えんどう', status: 'reading' }),
+        book({ author: 'うえだ', status: 'finished' }),
+        book({ author: 'うえだ', status: 'want' }),
+        book({ author: 'うえだ', status: 'want' }),
+        book({ author: 'うえだ', status: 'want' }),
+        book({ author: 'きむら', status: 'want' }),
+        book({ author: 'かとう', status: 'want' }),
+        // 著者未入力（空白のみを含む）は含めない
+        book({ author: '', status: 'finished' }),
+        book({ author: '  ', status: 'want' }),
+      ],
+      2026,
+    );
+    expect(stats.authorFinishedRates).toEqual([
+      { author: 'いとう', rate: 100, finishedCount: 2, totalCount: 2 },
+      { author: 'あおき', rate: 67, finishedCount: 2, totalCount: 3 },
+      { author: 'おおた', rate: 50, finishedCount: 2, totalCount: 4 },
+      { author: 'えんどう', rate: 50, finishedCount: 1, totalCount: 2 },
+      { author: 'うえだ', rate: 25, finishedCount: 1, totalCount: 4 },
+      { author: 'かとう', rate: 0, finishedCount: 0, totalCount: 1 },
+      { author: 'きむら', rate: 0, finishedCount: 0, totalCount: 1 },
+    ]);
+  });
+  it('著者が入力された本がなければ空配列', () => {
+    expect(computeBookStats([], 2026).authorFinishedRates).toEqual([]);
+    expect(
+      computeBookStats([book({ author: '' }), book({ author: '  ' })], 2026).authorFinishedRates,
+    ).toEqual([]);
   });
 });
