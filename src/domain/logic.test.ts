@@ -864,6 +864,34 @@ describe('computeBookStats', () => {
     expect(stats.fiveStarFinishedRate).toBe(33);
   });
 
+  it('評価4以上の割合は、評価4・5の読了本を評価済み読了本で割って四捨五入した整数%を返す', () => {
+    const stats = computeBookStats(
+      [
+        book({ status: 'finished', rating: 5 }),
+        book({ status: 'finished', rating: 4 }),
+        book({ status: 'finished', rating: 3 }),
+        // 未評価・範囲外・非整数の評価と読了以外の本は分子・分母どちらにも数えない
+        book({ status: 'finished', rating: undefined }),
+        book({ status: 'finished', rating: 6 }),
+        book({ status: 'finished', rating: 4.5 }),
+        book({ status: 'reading', rating: 5 }),
+      ],
+      2026,
+    );
+    // 評価済み3冊中2冊が評価4以上
+    expect(stats.highRatedFinishedCount).toBe(2);
+    expect(stats.highRatedFinishedRate).toBe(67);
+  });
+
+  it('評価済み読了本が0冊のときは評価4以上の割合を返さない', () => {
+    const stats = computeBookStats(
+      [book({ status: 'finished', rating: undefined }), book({ status: 'reading', rating: 5 })],
+      2026,
+    );
+    expect(stats.highRatedFinishedCount).toBe(0);
+    expect(stats.highRatedFinishedRate).toBeNull();
+  });
+
   it('評価済み読了本が0冊のときは評価5の割合を返さない', () => {
     const stats = computeBookStats(
       [book({ status: 'finished', rating: undefined }), book({ status: 'reading', rating: 5 })],
@@ -1058,6 +1086,8 @@ describe('computeBookStats', () => {
       unratedFinishedCount: 0,
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
       longestTitleBook: null,
       averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
