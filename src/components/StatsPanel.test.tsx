@@ -19,6 +19,8 @@ const stats: BookStats = {
   ratedFinishedRate: 100,
   fiveStarFinishedCount: 1,
   fiveStarFinishedRate: 33,
+  highRatedFinishedCount: 2,
+  highRatedFinishedRate: 67,
   unratedFinishedCount: 0,
   longestTitleBook: { title: '長いタイトルの本', length: 8 },
   averageFinishedTitleLength: 6.5,
@@ -141,6 +143,8 @@ describe('StatsPanel の読了本に評価が付いた割合', () => {
       unratedFinishedCount: 0,
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
       longestTitleBook: null,
       averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
@@ -167,8 +171,34 @@ describe('StatsPanel の読了本の評価5の割合', () => {
       ratedFinishedCount: 0,
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
     });
     expect(screen.getByText('読了本の評価5の割合: 評価済みの読了本がありません')).toBeVisible();
+  });
+});
+
+describe('StatsPanel の読了本の評価4以上の割合', () => {
+  it('割合と評価4以上・評価済みの冊数を表示する', () => {
+    renderPanel({
+      ...stats,
+      ratedFinishedCount: 3,
+      highRatedFinishedCount: 2,
+      highRatedFinishedRate: 67,
+    });
+    expect(
+      screen.getByText('読了本の評価4以上の割合: 67%（評価4以上 2 / 評価済み 3 冊）'),
+    ).toBeVisible();
+  });
+
+  it('評価済み読了本が0冊の場合は割合ではなく対象がない旨を表示する', () => {
+    renderPanel({
+      ...stats,
+      ratedFinishedCount: 0,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
+    });
+    expect(screen.getByText('読了本の評価4以上の割合: 評価済みの読了本がありません')).toBeVisible();
   });
 });
 
@@ -255,6 +285,8 @@ describe('StatsPanel の月別グラフ', () => {
       unratedFinishedCount: 0,
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
       longestTitleBook: null,
       averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
@@ -306,6 +338,8 @@ describe('StatsPanel の評価別分布', () => {
       unratedFinishedCount: 0,
       fiveStarFinishedCount: 0,
       fiveStarFinishedRate: null,
+      highRatedFinishedCount: 0,
+      highRatedFinishedRate: null,
       longestTitleBook: null,
       averageFinishedTitleLength: null,
       averageFinishedIntervalDays: null,
